@@ -13,9 +13,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
-	"github.com/renatoanogueira/curriculo-online-publico/internal/privacidade"
-	"github.com/renatoanogueira/curriculo-online-publico/templates"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/privacidade"
+	"github.com/renatoanogueira/online-cv/templates"
 )
 
 // Avisos recebe o que não impede a geração.

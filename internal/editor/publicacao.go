@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/site"
+	"github.com/renatoanogueira/online-cv/internal/site"
 )
 
 // A publicação passa por uma pasta (a fila), porque quem gera não tem rede:

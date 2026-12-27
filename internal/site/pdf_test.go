@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
 )
 
 func TestRecortes(t *testing.T) {

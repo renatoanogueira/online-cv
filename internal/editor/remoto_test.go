@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/site"
+	"github.com/renatoanogueira/online-cv/internal/site"
 )
 
 func remoto(t *testing.T) (*httptest.Server, Remoto) {

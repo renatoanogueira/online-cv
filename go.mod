@@ -1,4 +1,4 @@
-module github.com/renatoanogueira/curriculo-online-publico
+module github.com/renatoanogueira/online-cv
 
 go 1.27.5
 

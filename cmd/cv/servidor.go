@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/aviso"
-	"github.com/renatoanogueira/curriculo-online-publico/internal/editor"
+	"github.com/renatoanogueira/online-cv/internal/aviso"
+	"github.com/renatoanogueira/online-cv/internal/editor"
 )
 
 // Os três programas do servidor, configurados pelo ambiente.

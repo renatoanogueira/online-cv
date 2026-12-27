@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/editor"
-	"github.com/renatoanogueira/curriculo-online-publico/internal/site"
+	"github.com/renatoanogueira/online-cv/internal/editor"
+	"github.com/renatoanogueira/online-cv/internal/site"
 )
 
 const (

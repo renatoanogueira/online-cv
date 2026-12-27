@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
-	"github.com/renatoanogueira/curriculo-online-publico/templates"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/templates"
 )
 
 var (

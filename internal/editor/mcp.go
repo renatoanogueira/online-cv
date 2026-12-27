@@ -9,7 +9,7 @@ import (
 	"io"
 	"slices"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
 )
 
 // MCP atende o Claude por stdio (JSON-RPC, uma mensagem por linha) com as

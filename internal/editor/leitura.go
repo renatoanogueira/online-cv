@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
-	"github.com/renatoanogueira/curriculo-online-publico/internal/site"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/site"
 )
 
 // O que o MCP diz a quem revisa o currículo só por ele.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
-	"github.com/renatoanogueira/curriculo-online-publico/internal/privacidade"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/privacidade"
 )
 
 func TestLinhaDoTempo(t *testing.T) {

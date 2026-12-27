@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/renatoanogueira/curriculo-online-publico/templates"
+	"github.com/renatoanogueira/online-cv/templates"
 	"go.yaml.in/yaml/v4"
 )
 
