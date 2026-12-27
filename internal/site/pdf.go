@@ -14,167 +14,167 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/content"
 	"github.com/renatoanogueira/online-cv/templates"
 )
 
-// recorte é um conjunto de empregos que vira um PDF. Vazio em Nome: completo.
-type recorte struct {
-	Nome     string
-	Empregos []int // posições em comum.experiencias
+// cut is a set of jobs that becomes a PDF. Empty Name: the full one.
+type cut struct {
+	Name string
+	Jobs []int // positions in common.experience
 }
 
-// recortes devolve os conjuntos distintos e, para cada escolha do visitante, o
-// conjunto dela: porAno[x-1] para os últimos x anos e porEmpregos[n-1] para os
-// últimos n empregos. A referência é a data de atualização, nunca o relógio.
-// Com datas que podem ter só o ano, a comparação é por ano e inclusiva.
-func recortes(comum conteudo.Comum) (lista []recorte, porAno, porEmpregos []int) {
-	total := len(comum.Experiencias)
-	ano := func(v string) int { a, _ := strconv.Atoi(v[:4]); return a }
-	hoje := ano(comum.Atualizado)
+// cuts returns the distinct sets and, for each visitor choice, its set:
+// byYear[x-1] for the last x years and byJobs[n-1] for the last n jobs. The
+// reference is the update date, never the clock. As dates may have only the
+// year, the comparison is by year and inclusive.
+func cuts(common content.Common) (list []cut, byYear, byJobs []int) {
+	total := len(common.Experience)
+	year := func(v string) int { a, _ := strconv.Atoi(v[:4]); return a }
+	today := year(common.Updated)
 
-	todos := make([]int, total)
-	primeiro := hoje
-	for i, e := range comum.Experiencias {
-		todos[i] = i
-		primeiro = min(primeiro, ano(e.Inicio))
+	all := make([]int, total)
+	first := today
+	for i, e := range common.Experience {
+		all[i] = i
+		first = min(first, year(e.Start))
 	}
-	lista = []recorte{{Empregos: todos}}
-	indice := func(empregos []int, nome string) int {
-		for i, r := range lista {
-			if slices.Equal(r.Empregos, empregos) {
+	list = []cut{{Jobs: all}}
+	index := func(jobs []int, name string) int {
+		for i, r := range list {
+			if slices.Equal(r.Jobs, jobs) {
 				return i
 			}
 		}
-		lista = append(lista, recorte{Nome: nome, Empregos: empregos})
-		return len(lista) - 1
+		list = append(list, cut{Name: name, Jobs: jobs})
+		return len(list) - 1
 	}
 	for n := 1; n <= total; n++ {
-		porEmpregos = append(porEmpregos, indice(todos[:n:n], fmt.Sprintf("ultimos-%d-empregos", n)))
+		byJobs = append(byJobs, index(all[:n:n], fmt.Sprintf("last-%d-jobs", n)))
 	}
-	for x := 1; x <= max(1, hoje-primeiro); x++ {
-		var dentro []int
-		for i, e := range comum.Experiencias {
-			if e.Fim == conteudo.Atual || ano(e.Fim) >= hoje-x {
-				dentro = append(dentro, i)
+	for x := 1; x <= max(1, today-first); x++ {
+		var inside []int
+		for i, e := range common.Experience {
+			if e.End == content.Current || year(e.End) >= today-x {
+				inside = append(inside, i)
 			}
 		}
-		if len(dentro) == 0 {
-			dentro = []int{0} // nunca um currículo sem emprego
+		if len(inside) == 0 {
+			inside = []int{0} // never a résumé without a job
 		}
-		porAno = append(porAno, indice(dentro, fmt.Sprintf("ultimos-%d-anos", x)))
+		byYear = append(byYear, index(inside, fmt.Sprintf("last-%d-years", x)))
 	}
-	return lista, porAno, porEmpregos
+	return list, byYear, byJobs
 }
 
-// base é o começo do nome dos PDFs: cv-nome-sobrenome-pt.
-func base(nome, idioma string) string {
-	sem := strings.NewReplacer("á", "a", "à", "a", "â", "a", "ã", "a", "é", "e", "ê", "e", "í", "i", "ó", "o", "ô", "o", "õ", "o", "ú", "u", "ü", "u", "ç", "c")
-	partes := strings.FieldsFunc(sem.Replace(strings.ToLower(nome)), func(r rune) bool { return r > unicode.MaxASCII || !unicode.IsLetter(r) })
-	return "cv-" + strings.Join(append(partes, idioma), "-")
+// baseName is how PDF names start: cv-first-last-en.
+func baseName(name, language string) string {
+	plain := strings.NewReplacer("á", "a", "à", "a", "â", "a", "ã", "a", "é", "e", "ê", "e", "í", "i", "ó", "o", "ô", "o", "õ", "o", "ú", "u", "ü", "u", "ç", "c")
+	parts := strings.FieldsFunc(plain.Replace(strings.ToLower(name)), func(r rune) bool { return r > unicode.MaxASCII || !unicode.IsLetter(r) })
+	return "cv-" + strings.Join(append(parts, language), "-")
 }
 
-func arquivosDo(c *conteudo.Conteudo, r recorte) (visual, ats string) {
-	nome := base(c.Comum.Nome, c.Codigo)
-	if r.Nome != "" {
-		// recortes dá o nome em português; as palavras saem no idioma
-		rot := c.Textos.Rotulos
-		nome += "-" + strings.NewReplacer("ultimos", rot.ArquivoUltimos, "anos", rot.ArquivoAnos,
-			"empregos", rot.ArquivoEmpregos).Replace(r.Nome)
+func filesOf(c *content.Content, r cut) (visual, ats string) {
+	name := baseName(c.Common.Name, c.Code)
+	if r.Name != "" {
+		// cuts names them in English; the words come out in the language
+		l := c.Texts.Labels
+		name += "-" + strings.NewReplacer("last", l.FileLast, "years", l.FileYears,
+			"jobs", l.FileJobs).Replace(r.Name)
 	}
-	return nome + ".pdf", nome + "-ats.pdf"
+	return name + ".pdf", name + "-ats.pdf"
 }
 
-// opcoesPDF alimenta o botão: o PDF completo e, para cada escolha, o arquivo.
-type opcoesPDF struct {
-	Completo         string
-	Anos, Empregos   string // nomes sem .pdf, separados por vírgula
-	MaxAnos, AnosIni int
-	MaxEmpregos      int
+// pdfOptions feeds the button: the full PDF and, for each choice, the file.
+type pdfOptions struct {
+	Full                   string
+	Years, Jobs            string // names without .pdf, comma separated
+	MaxYears, InitialYears int
+	MaxJobs                int
 }
 
-func botaoDoPDF(c *conteudo.Conteudo) *opcoesPDF {
-	lista, porAno, porEmpregos := recortes(c.Comum)
-	nomes := func(indices []int) string {
+func pdfButton(c *content.Content) *pdfOptions {
+	list, byYear, byJobs := cuts(c.Common)
+	names := func(indices []int) string {
 		var n []string
 		for _, i := range indices {
-			visual, _ := arquivosDo(c, lista[i])
+			visual, _ := filesOf(c, list[i])
 			n = append(n, strings.TrimSuffix(visual, ".pdf"))
 		}
 		return strings.Join(n, ",")
 	}
-	completo, _ := arquivosDo(c, lista[0])
-	return &opcoesPDF{
-		Completo: completo, Anos: nomes(porAno), Empregos: nomes(porEmpregos),
-		MaxAnos: len(porAno), AnosIni: min(10, len(porAno)), MaxEmpregos: len(porEmpregos),
+	full, _ := filesOf(c, list[0])
+	return &pdfOptions{
+		Full: full, Years: names(byYear), Jobs: names(byJobs),
+		MaxYears: len(byYear), InitialYears: min(10, len(byYear)), MaxJobs: len(byJobs),
 	}
 }
 
-// dadosDo é a página só com os empregos do recorte. No PDF o telefone vai
-// escrito, se a chave estiver ligada (dono, 25/12); na página segue oculto.
-func dadosDo(c *conteudo.Conteudo, r recorte) pagina {
-	p := montar(c)
-	p.Telefone = ""
-	if c.Comum.Telefone.Publicar {
-		p.Telefone = c.Comum.Telefone.Numero
+// dataOf is the page with only the jobs of the cut. In the PDF the phone is
+// written out if the switch is on; on the page it stays hidden.
+func dataOf(c *content.Content, r cut) page {
+	p := assemble(c)
+	p.Phone = ""
+	if c.Common.Phone.Publish {
+		p.Phone = c.Common.Phone.Number
 	}
-	var dentro []emprego
-	for _, i := range r.Empregos {
-		dentro = append(dentro, p.Experiencias[i])
+	var inside []job
+	for _, i := range r.Jobs {
+		inside = append(inside, p.Experience[i])
 	}
-	p.Experiencias = dentro
+	p.Experience = inside
 	return p
 }
 
-var funcoesPDF = template.FuncMap{
-	"junta":        func(itens []string) string { return strings.Join(itens, ", ") },
-	"semProtocolo": func(u string) string { return strings.TrimPrefix(u, "https://") },
+var pdfFuncs = template.FuncMap{
+	"join":     func(items []string) string { return strings.Join(items, ", ") },
+	"noScheme": func(u string) string { return strings.TrimPrefix(u, "https://") },
 }
 
-// modelosPDF são os dois formatos, na ordem de arquivosDo.
-var modelosPDF = []string{"impressao", "ats"}
+// pdfTemplates are the two formats, in the order of filesOf.
+var pdfTemplates = []string{"print", "ats"}
 
-// gerarPDFs imprime cada recorte nos dois formatos. Os HTML de impressão ficam
-// numa pasta temporária, fora do site.
-func gerarPDFs(pasta string, base *conteudo.Conteudo) error {
-	trabalho, err := os.MkdirTemp("", "cv-pdf-")
+// buildPDFs prints every cut in both formats. The print HTML stays in a
+// temporary folder, outside the site.
+func buildPDFs(dir string, base *content.Content) error {
+	work, err := os.MkdirTemp("", "cv-pdf-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(trabalho)
-	if err := os.Mkdir(filepath.Join(trabalho, "fontes"), 0o755); err != nil {
+	defer os.RemoveAll(work)
+	if err := os.Mkdir(filepath.Join(work, "fonts"), 0o755); err != nil {
 		return err
 	}
-	copiar := []string{"impressao.css", "ats.css", "fontes/Archivo.woff2", "fontes/IBMPlexMono-Regular.woff2"}
-	for _, nome := range copiar {
-		dados, err := templates.Arquivos.ReadFile(nome)
+	needed := []string{"print.css", "ats.css", "fonts/Archivo.woff2", "fonts/IBMPlexMono-Regular.woff2"}
+	for _, name := range needed {
+		data, err := templates.Files.ReadFile(name)
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(trabalho, nome), dados, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(work, name), data, 0o644); err != nil {
 			return err
 		}
 	}
-	lista, _, _ := recortes(base.Comum)
-	for m, modelo := range modelosPDF {
-		t, err := template.New(modelo+".html").Funcs(funcoesPDF).ParseFS(templates.Arquivos, modelo+".html")
+	list, _, _ := cuts(base.Common)
+	for m, model := range pdfTemplates {
+		t, err := template.New(model+".html").Funcs(pdfFuncs).ParseFS(templates.Files, model+".html")
 		if err != nil {
 			return err
 		}
-		for _, c := range base.Idiomas() {
-			for _, r := range lista {
+		for _, c := range base.Languages() {
+			for _, r := range list {
 				var html strings.Builder
-				if err := t.Execute(&html, dadosDo(c, r)); err != nil {
+				if err := t.Execute(&html, dataOf(c, r)); err != nil {
 					return err
 				}
-				origem := filepath.Join(trabalho, modelo+".html")
-				if err := os.WriteFile(origem, []byte(html.String()), 0o644); err != nil {
+				source := filepath.Join(work, model+".html")
+				if err := os.WriteFile(source, []byte(html.String()), 0o644); err != nil {
 					return err
 				}
-				visual, ats := arquivosDo(c, r)
-				nome := []string{visual, ats}[m]
-				if err := imprimir(origem, filepath.Join(pasta, nome), trabalho); err != nil {
-					return fmt.Errorf("%s: %w", nome, err)
+				visual, ats := filesOf(c, r)
+				name := []string{visual, ats}[m]
+				if err := printPDF(source, filepath.Join(dir, name), work); err != nil {
+					return fmt.Errorf("%s: %w", name, err)
 				}
 			}
 		}
@@ -182,158 +182,157 @@ func gerarPDFs(pasta string, base *conteudo.Conteudo) error {
 	return nil
 }
 
-// executar roda um programa com limite de tempo e devolve a saída.
-func executar(nome string, args ...string) ([]byte, error) {
-	ctx, cancelar := context.WithTimeout(context.Background(), 90*time.Second)
-	defer cancelar()
-	comando := exec.CommandContext(ctx, nome, args...)
-	// ambiente mínimo: a lista de termos (CV_TERMOS) não passa para fora
-	comando.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "LANG=C.UTF-8"}
-	comando.WaitDelay = 5 * time.Second
-	saida, err := comando.Output()
+// run runs a program with a time limit and returns its output.
+func run(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	// minimal environment: the terms list (CV_TERMS) is not passed on
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "LANG=C.UTF-8"}
+	cmd.WaitDelay = 5 * time.Second
+	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", filepath.Base(nome), err)
+		return nil, fmt.Errorf("%s: %w", filepath.Base(name), err)
 	}
-	return saida, nil
+	return out, nil
 }
 
-// imprimir converte um HTML local em PDF com o Chromium. Sem a caixa de areia
-// dele: o contêiner roda sem rede e sem capacidades, e a página é nossa.
-func imprimir(html, pdf, trabalho string) error {
+// printPDF turns a local HTML into PDF with Chromium. Without its sandbox: the
+// container runs with no network and no capabilities, and the page is ours.
+func printPDF(html, pdf, work string) error {
 	chromium := os.Getenv("CV_CHROMIUM")
 	if chromium == "" {
 		chromium = "chromium"
 	}
-	_, err := executar(chromium, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
-		"--user-data-dir="+filepath.Join(trabalho, "perfil"), "--no-pdf-header-footer",
+	_, err := run(chromium, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+		"--user-data-dir="+filepath.Join(work, "profile"), "--no-pdf-header-footer",
 		"--print-to-pdf="+pdf, "file://"+html)
 	if err != nil {
-		return fmt.Errorf("sem PDF (gere no contêiner ou use --sem-pdf): %w", err)
+		return fmt.Errorf("no PDF (build in the container or use --no-pdf): %w", err)
 	}
 	info, err := os.Stat(pdf)
 	if err != nil || info.Size() == 0 {
-		return errors.New("o Chromium não escreveu o PDF")
+		return errors.New("the PDF was not written by Chromium")
 	}
 	return nil
 }
 
-// textoDoPDF junta o texto, os metadados escritos e os links. As datas de
-// criação ficam de fora: têm dígitos que pareceriam telefone.
-func textoDoPDF(caminho string) (string, error) {
-	texto, err := executar("pdftotext", "-enc", "UTF-8", "-nopgbrk", caminho, "-")
+// pdfText joins the text, the written metadata and the links. Creation dates
+// are left out: their digits would look like a phone.
+func pdfText(path string) (string, error) {
+	text, err := run("pdftotext", "-enc", "UTF-8", "-nopgbrk", path, "-")
 	if err != nil {
 		return "", err
 	}
-	if len(strings.TrimSpace(string(texto))) == 0 {
-		return "", errors.New("PDF sem texto")
+	if len(strings.TrimSpace(string(text))) == 0 {
+		return "", errors.New("PDF with no text")
 	}
-	info, err := executar("pdfinfo", "-enc", "UTF-8", caminho)
+	info, err := run("pdfinfo", "-enc", "UTF-8", path)
 	if err != nil {
 		return "", err
 	}
-	junto := []string{string(texto)}
-	for _, linha := range strings.Split(string(info), "\n") {
-		campo, valor, _ := strings.Cut(linha, ":")
-		if slices.Contains([]string{"Title", "Subject", "Keywords", "Author", "Creator", "Producer"}, campo) {
-			junto = append(junto, strings.TrimSpace(valor))
+	all := []string{string(text)}
+	for _, line := range strings.Split(string(info), "\n") {
+		field, value, _ := strings.Cut(line, ":")
+		if slices.Contains([]string{"Title", "Subject", "Keywords", "Author", "Creator", "Producer"}, field) {
+			all = append(all, strings.TrimSpace(value))
 		}
 	}
-	for _, opcao := range []string{"-meta", "-url"} {
-		saida, err := executar("pdfinfo", "-enc", "UTF-8", opcao, caminho)
+	for _, option := range []string{"-meta", "-url"} {
+		out, err := run("pdfinfo", "-enc", "UTF-8", option, path)
 		if err != nil {
 			return "", err
 		}
-		junto = append(junto, string(saida))
+		all = append(all, string(out))
 	}
-	return strings.Join(junto, "\n"), nil
+	return strings.Join(all, "\n"), nil
 }
 
-// semEspacos compara texto de PDF, onde a quebra de linha é livre. O hífen
-// também sai: o pdftotext junta a palavra quebrada nele ("Hyper-V" vira
-// "HyperV").
-func semEspacos(s string) string {
+// noSpaces compares PDF text, where line breaks are free. Hyphens go too:
+// pdftotext joins a word broken at one ("Hyper-V" becomes "HyperV").
+func noSpaces(s string) string {
 	return strings.ReplaceAll(strings.Join(strings.Fields(s), ""), "-", "")
 }
 
-// trechos são os textos que o PDF de um recorte tem de trazer, na ordem.
-func trechos(p pagina) []string {
-	t := []string{p.Nome, p.Titulo, p.Local, p.Telefone, p.Email}
+// fragments are the texts the PDF of a cut must bring, in order.
+func fragments(p page) []string {
+	t := []string{p.Name, p.Title, p.Location, p.Phone, p.Email}
 	for _, l := range p.Links {
 		t = append(t, strings.TrimPrefix(l.URL, "https://"))
 	}
-	t = append(t, p.Rotulos.Perfil, p.Perfil, p.Rotulos.Experiencia)
-	for _, e := range p.Experiencias {
-		t = append(t, e.Cargo, e.Inicio.Texto)
-		if e.Inicio.Valor != e.Fim.Valor {
-			t = append(t, e.Fim.Texto)
+	t = append(t, p.Labels.Profile, p.Profile, p.Labels.Experience)
+	for _, e := range p.Experience {
+		t = append(t, e.Role, e.Start.Text)
+		if e.Start.Value != e.End.Value {
+			t = append(t, e.End.Text)
 		}
-		t = append(t, e.Empresa, e.Local)
-		t = append(t, e.Itens...)
-		t = append(t, e.Tecnologias...)
+		t = append(t, e.Company, e.Location)
+		t = append(t, e.Items...)
+		t = append(t, e.Technologies...)
 	}
-	for _, c := range p.Competencias {
-		t = append(t, c.Nome)
-		t = append(t, c.Itens...)
+	for _, c := range p.Skills {
+		t = append(t, c.Name)
+		t = append(t, c.Items...)
 	}
-	for _, c := range p.Certificacoes {
-		t = append(t, c.Nome, c.Emissor, c.Data.Texto)
+	for _, c := range p.Certifications {
+		t = append(t, c.Name, c.Issuer, c.Date.Text)
 	}
-	for _, f := range p.Formacao {
-		t = append(t, f.Curso, f.Instituicao, f.Inicio.Texto, f.Fim.Texto)
+	for _, e := range p.Education {
+		t = append(t, e.Course, e.Institution, e.Start.Text, e.End.Text)
 	}
-	for _, i := range p.Idiomas {
-		t = append(t, i.Nome, i.Nivel)
+	for _, l := range p.Languages {
+		t = append(t, l.Name, l.Level)
 	}
-	return append(t, p.Atualizado.Texto)
+	return append(t, p.Updated.Text)
 }
 
-// emOrdem diz o primeiro trecho que falta ou está fora de ordem.
-func emOrdem(texto string, lista []string) (int, bool) {
-	resto := semEspacos(texto)
-	for i, t := range lista {
-		alvo := semEspacos(t)
-		pos := strings.Index(resto, alvo)
+// inOrder says which is the first fragment missing or out of order.
+func inOrder(text string, list []string) (int, bool) {
+	rest := noSpaces(text)
+	for i, t := range list {
+		target := noSpaces(t)
+		pos := strings.Index(rest, target)
 		if pos < 0 {
 			return i, false
 		}
-		resto = resto[pos+len(alvo):]
+		rest = rest[pos+len(target):]
 	}
 	return 0, true
 }
 
-// conferirPDFs exige todos os PDFs, com o conteúdo do recorte em ordem e sem
-// os itens dos empregos que ficaram de fora.
-func conferirPDFs(pasta string, base *conteudo.Conteudo) error {
-	var erros []error
-	for _, c := range base.Idiomas() {
-		erros = append(erros, conferirPDFsDe(pasta, c))
+// checkPDFs requires every PDF, with the content of the cut in order and without
+// the items of the jobs left out.
+func checkPDFs(dir string, base *content.Content) error {
+	var errs []error
+	for _, c := range base.Languages() {
+		errs = append(errs, checkPDFsOf(dir, c))
 	}
-	return errors.Join(erros...)
+	return errors.Join(errs...)
 }
 
-func conferirPDFsDe(pasta string, c *conteudo.Conteudo) error {
-	lista, _, _ := recortes(c.Comum)
-	todos := montar(c).Experiencias
-	var erros []error
-	for _, r := range lista {
-		dados := dadosDo(c, r)
-		visual, ats := arquivosDo(c, r)
-		for _, nome := range []string{visual, ats} {
-			texto, err := textoDoPDF(filepath.Join(pasta, nome))
+func checkPDFsOf(dir string, c *content.Content) error {
+	list, _, _ := cuts(c.Common)
+	all := assemble(c).Experience
+	var errs []error
+	for _, r := range list {
+		data := dataOf(c, r)
+		visual, ats := filesOf(c, r)
+		for _, name := range []string{visual, ats} {
+			text, err := pdfText(filepath.Join(dir, name))
 			if err != nil {
-				erros = append(erros, fmt.Errorf("%s: %w", nome, err))
+				errs = append(errs, fmt.Errorf("%s: %w", name, err))
 				continue
 			}
-			if i, ok := emOrdem(texto, trechos(dados)); !ok {
-				erros = append(erros, fmt.Errorf("%s: falta ou está fora de ordem o trecho nº %d", nome, i+1))
+			if i, ok := inOrder(text, fragments(data)); !ok {
+				errs = append(errs, fmt.Errorf("%s: fragment no. %d is missing or out of order", name, i+1))
 			}
-			junto := semEspacos(texto)
-			for i, e := range todos {
-				if !slices.Contains(r.Empregos, i) && len(e.Itens) > 0 && strings.Contains(junto, semEspacos(e.Itens[0])) {
-					erros = append(erros, fmt.Errorf("%s: traz um emprego fora do recorte", nome))
+			joined := noSpaces(text)
+			for i, e := range all {
+				if !slices.Contains(r.Jobs, i) && len(e.Items) > 0 && strings.Contains(joined, noSpaces(e.Items[0])) {
+					errs = append(errs, fmt.Errorf("%s: brings a job outside the cut", name))
 				}
 			}
 		}
 	}
-	return errors.Join(erros...)
+	return errors.Join(errs...)
 }

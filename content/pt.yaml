@@ -1,0 +1,29 @@
+# Dados fictícios.
+title: Engenharia de Exemplo
+location: Cidade, País
+profile: Perfil fictício para desenvolvimento.
+skills:
+  cloud:
+    name: Nuvem
+    items:
+      - Item fictício
+experience:
+  company-b:
+    role: Cargo B
+    location: Remoto
+    items:
+      - Atividade fictícia
+  company-a:
+    role: Cargo A
+    items:
+      - Outra atividade fictícia
+certifications:
+  cert:
+    name: Certificação Exemplo
+education:
+  course:
+    course: Curso Exemplo
+languages:
+  portuguese:
+    name: Português
+    level: Nativo

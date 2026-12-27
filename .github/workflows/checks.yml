@@ -1,0 +1,52 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go mod verify
+      - run: test -z "$(git ls-files -- dist)"
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Build and validate
+        env:
+          CV_TERMS: ${{ secrets.CV_TERMS }}
+        run: |
+          go run ./cmd/cv privacy
+          go run ./cmd/cv build --no-pdf
+          go run ./cmd/cv validate --no-pdf
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t online-cv .
+      - name: Check the compose files
+        working-directory: deploy
+        run: |
+          docker compose --env-file example.env --profile bot config --quiet
+          docker compose --env-file example.env -f docker-compose.yml -f docker-compose.traefik.yml --profile bot config --quiet
+      - name: Build and validate in the container
+        env:
+          CV_TERMS: ${{ secrets.CV_TERMS }}
+        run: |
+          for command in build validate; do
+            docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -e CV_TERMS -v "$PWD:/work" online-cv "$command"
+          done

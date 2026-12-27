@@ -9,17 +9,17 @@ import (
 	"io"
 	"slices"
 
-	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/content"
 )
 
-// MCP atende o Claude por stdio (JSON-RPC, uma mensagem por linha) com as
-// mesmas regras da tela. Não há ferramenta de commit nem de publicação.
-func MCP(pasta string, entrada io.Reader, saida io.Writer) error {
-	ambiente := Ambiente{Pasta: pasta}
-	linhas := bufio.NewScanner(entrada)
-	linhas.Buffer(make([]byte, 64<<10), limite)
-	enc := json.NewEncoder(saida)
-	for linhas.Scan() {
+// MCP serves Claude over stdio (JSON-RPC, one message per line) with the same
+// rules as the screen. There is no commit or publish tool.
+func MCP(dir string, in io.Reader, out io.Writer) error {
+	env := Env{Dir: dir}
+	lines := bufio.NewScanner(in)
+	lines.Buffer(make([]byte, 64<<10), limit)
+	enc := json.NewEncoder(out)
+	for lines.Scan() {
 		var m struct {
 			ID     json.RawMessage `json:"id"`
 			Method string          `json:"method"`
@@ -29,339 +29,339 @@ func MCP(pasta string, entrada io.Reader, saida io.Writer) error {
 				Arguments       json.RawMessage `json:"arguments"`
 			} `json:"params"`
 		}
-		resposta := map[string]any{"jsonrpc": "2.0"}
-		if err := json.Unmarshal(linhas.Bytes(), &m); err != nil {
-			resposta["id"], resposta["error"] = nil, map[string]any{"code": -32700, "message": "JSON inválido"}
+		response := map[string]any{"jsonrpc": "2.0"}
+		if err := json.Unmarshal(lines.Bytes(), &m); err != nil {
+			response["id"], response["error"] = nil, map[string]any{"code": -32700, "message": "invalid JSON"}
 		} else if m.ID == nil {
-			continue // aviso: não se responde
+			continue // notification: no answer
 		} else {
-			resposta["id"] = m.ID
+			response["id"] = m.ID
 			switch m.Method {
 			case "initialize":
-				versao := m.Params.ProtocolVersion
-				if versao == "" {
-					versao = "2025-06-18"
+				version := m.Params.ProtocolVersion
+				if version == "" {
+					version = "2025-06-18"
 				}
-				resposta["result"] = map[string]any{
-					"protocolVersion": versao,
+				response["result"] = map[string]any{
+					"protocolVersion": version,
 					"capabilities":    map[string]any{"tools": map[string]any{}},
-					"serverInfo":      map[string]any{"name": "curriculo", "version": "1"},
-					"instructions":    instrucoes(ambiente),
+					"serverInfo":      map[string]any{"name": "resume", "version": "1"},
+					"instructions":    instructions(env),
 				}
 			case "ping":
-				resposta["result"] = map[string]any{}
+				response["result"] = map[string]any{}
 			case "tools/list":
-				resposta["result"] = map[string]any{"tools": ambiente.ferramentas()}
+				response["result"] = map[string]any{"tools": env.tools()}
 			case "tools/call":
-				texto, err := chamar(ambiente, m.Params.Name, m.Params.Arguments)
+				text, err := call(env, m.Params.Name, m.Params.Arguments)
 				if err != nil {
-					texto = err.Error()
+					text = err.Error()
 				}
-				resposta["result"] = map[string]any{
-					"content": []any{map[string]any{"type": "text", "text": texto}},
+				response["result"] = map[string]any{
+					"content": []any{map[string]any{"type": "text", "text": text}},
 					"isError": err != nil,
 				}
 			default:
-				resposta["error"] = map[string]any{"code": -32601, "message": "método desconhecido"}
+				response["error"] = map[string]any{"code": -32601, "message": "unknown method"}
 			}
 		}
-		if err := enc.Encode(resposta); err != nil {
+		if err := enc.Encode(response); err != nil {
 			return err
 		}
 	}
-	return linhas.Err()
+	return lines.Err()
 }
 
-var secoes = []string{"links", "competencias", "experiencias", "certificacoes", "formacao", "idiomas"}
+var sections = []string{"links", "skills", "experience", "certifications", "education", "languages"}
 
-func ferramenta(nome, descricao string, obrigatorios []string, campos map[string]any) map[string]any {
-	if campos == nil {
-		campos = map[string]any{}
+func tool(name, description string, required []string, fields map[string]any) map[string]any {
+	if fields == nil {
+		fields = map[string]any{}
 	}
-	return map[string]any{"name": nome, "description": descricao, "inputSchema": map[string]any{
-		"type": "object", "properties": campos, "required": append([]string{}, obrigatorios...), "additionalProperties": false,
+	return map[string]any{"name": name, "description": description, "inputSchema": map[string]any{
+		"type": "object", "properties": fields, "required": append([]string{}, required...), "additionalProperties": false,
 	}}
 }
 
 var (
-	campoSecao  = map[string]any{"type": "string", "enum": secoes}
-	campoID     = map[string]any{"type": "string"}
-	campoIdioma = map[string]any{"type": "string", "enum": conteudo.Codigos, "description": "Sem ele, pt."}
+	sectionField  = map[string]any{"type": "string", "enum": sections}
+	idField       = map[string]any{"type": "string"}
+	languageField = map[string]any{"type": "string", "enum": content.Codes, "description": "Defaults to en."}
 )
 
-var ferramentas = []any{
-	ferramenta("ler_curriculo", "Lê o currículo inteiro, com os três idiomas lado a lado e o id de cada bloco. O número do telefone só vem quando ele é publicado; senão, telefone.cadastrado diz se existe.", nil, nil),
-	ferramenta("gravar_bloco", "Altera o bloco com o id dado, ou cria um bloco novo quando o id vem vazio ou ausente. Só os campos enviados mudam; dentro de um campo traduzível, só os idiomas enviados, e a lista de um idioma é substituída inteira. Bloco novo precisa de todos os campos obrigatórios e de todos os idiomas. O formato de cada seção está em bloco. Altere só o que o dono pediu e não invente fatos.",
-		[]string{"secao", "bloco"}, map[string]any{"secao": campoSecao, "bloco": esquemaDoBloco()}),
-	ferramenta("remover_bloco", "Remove um bloco, nos três idiomas.", []string{"secao", "id"},
-		map[string]any{"secao": campoSecao, "id": campoID}),
-	ferramenta("mover_bloco", "Muda a posição de um bloco (1 é o primeiro). Empregos ficam do mais recente para o mais antigo.", []string{"secao", "id", "posicao"},
-		map[string]any{"secao": campoSecao, "id": campoID, "posicao": map[string]any{"type": "integer", "minimum": 1}}),
-	ferramenta("gravar_campos", "Altera os campos fora de blocos. Só o que for enviado muda.", []string{"campos"},
-		map[string]any{"campos": esquemaDosCampos()}),
+var baseTools = []any{
+	tool("read_resume", "Reads the whole résumé, with the languages side by side and the id of each block. The phone number only comes when it is published; otherwise, phone.on_file says whether there is one.", nil, nil),
+	tool("save_block", "Changes the block with the given id, or creates a new block when the id is empty or absent. Only the fields sent change; inside a translatable field, only the languages sent, and a language's list is replaced as a whole. A new block needs every required field in every language. The shape of each section is in block. Change only what the owner asked and do not invent facts.",
+		[]string{"section", "block"}, map[string]any{"section": sectionField, "block": blockSchema()}),
+	tool("remove_block", "Removes a block, in all languages.", []string{"section", "id"},
+		map[string]any{"section": sectionField, "id": idField}),
+	tool("move_block", "Changes the position of a block (1 is the first). Jobs go from most recent to oldest.", []string{"section", "id", "position"},
+		map[string]any{"section": sectionField, "id": idField, "position": map[string]any{"type": "integer", "minimum": 1}}),
+	tool("save_fields", "Changes the fields outside blocks. Only what is sent changes.", []string{"fields"},
+		map[string]any{"fields": fieldsSchema()}),
 }
 
-// estrito recusa campo desconhecido: um nome errado não se perde em silêncio.
-func estrito(dados []byte, destino any) error {
-	dec := json.NewDecoder(bytes.NewReader(dados))
+// strict refuses an unknown field: a wrong name is not silently lost.
+func strict(data []byte, target any) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(destino); err != nil {
-		return fmt.Errorf("argumentos inválidos: %w", err)
+	if err := dec.Decode(target); err != nil {
+		return fmt.Errorf("invalid arguments: %w", err)
 	}
 	return nil
 }
 
-type argumentos struct {
-	Secao   string          `json:"secao"`
-	ID      string          `json:"id"`
-	Posicao int             `json:"posicao"`
-	Bloco   json.RawMessage `json:"bloco"`
-	Campos  json.RawMessage `json:"campos"`
-	Versao  string          `json:"versao"`
-	Nome    string          `json:"nome"`
-	Idioma  string          `json:"idioma"`
-	Fonte   string          `json:"fonte"`
-	Formato string          `json:"formato"`
+type arguments struct {
+	Section  string          `json:"section"`
+	ID       string          `json:"id"`
+	Position int             `json:"position"`
+	Block    json.RawMessage `json:"block"`
+	Fields   json.RawMessage `json:"fields"`
+	Version  string          `json:"version"`
+	Name     string          `json:"name"`
+	Language string          `json:"language"`
+	Source   string          `json:"source"`
+	Format   string          `json:"format"`
 }
 
-// Ambiente diz onde estão os arquivos. Histórico e Fila só existem no
-// servidor; sem eles, não há ferramenta de desfazer nem de publicar.
-type Ambiente struct {
-	Pasta, Historico, Fila string
+// Env says where the files are. History and Queue only exist on the server;
+// without them there is no undo or publish tool.
+type Env struct {
+	Dir, History, Queue string
 }
 
-func (a Ambiente) registro(quem string) Registro { return Registro{Pasta: a.Historico, Quem: quem} }
+func (e Env) record(author string) Record { return Record{Dir: e.History, Author: author} }
 
-func (a Ambiente) ferramentas() []any {
-	lista := slices.Clone(ferramentas)
-	fontes, descricao := []string{"gravado"}, "O currículo completo em texto corrido, na ordem em que o recrutador o lê, num idioma. Serve para conferir conteúdo, ordem e datas. Não mostra quebra de página nem espaçamento."
-	if a.Fila != "" {
-		fontes = append(fontes, "publicado")
-		descricao += " fonte: gravado (o padrão) ou publicado (o que está no ar), para comparar e achar regressão."
-		lista = append(lista, ferramenta("ver_texto_do_pdf", "O texto extraído dos PDFs completos que estão no ar, com as páginas separadas: mostra o que um sistema de recrutamento lê, inclusive palavras coladas e onde a página quebra. O extrator junta palavra quebrada no hífen do fim de linha (e-commerce pode sair ecommerce): isso não é erro do currículo. Só existe depois de uma publicação.", nil,
-			map[string]any{"idioma": campoIdioma, "formato": map[string]any{"type": "string", "enum": []string{"ats", "visual"}, "description": "Sem ele, ats (para sistemas de recrutamento)."}}))
+func (e Env) tools() []any {
+	list := slices.Clone(baseTools)
+	sources, description := []string{"saved"}, "The full résumé as running text, in the order a recruiter reads it, in one language. Use it to check content, order and dates. It does not show page breaks or spacing."
+	if e.Queue != "" {
+		sources = append(sources, "published")
+		description += " source: saved (default) or published (what is online), to compare and find regressions."
+		list = append(list, tool("view_pdf_text", "The text extracted from the full PDFs that are online, with pages separated: it shows what a recruitment system reads, including glued words and where pages break. The extractor joins a word broken at a line-end hyphen (e-commerce may come out as ecommerce): that is not an error in the résumé. It only exists after a publication.", nil,
+			map[string]any{"language": languageField, "format": map[string]any{"type": "string", "enum": []string{"ats", "visual"}, "description": "Defaults to ats (for recruitment systems)."}}))
 	}
-	lista = append(lista, ferramenta("ver_texto", descricao, nil,
-		map[string]any{"idioma": campoIdioma, "fonte": map[string]any{"type": "string", "enum": fontes}}))
-	if a.Historico != "" {
-		lista = append(lista,
-			ferramenta("historico", "Lista as versões guardadas do currículo, da mais nova para a mais velha.", nil, nil),
-			ferramenta("restaurar", "Volta o conteúdo a uma versão do histórico (não publica).", []string{"nome"},
-				map[string]any{"nome": map[string]any{"type": "string"}}))
+	list = append(list, tool("view_text", description, nil,
+		map[string]any{"language": languageField, "source": map[string]any{"type": "string", "enum": sources}}))
+	if e.History != "" {
+		list = append(list,
+			tool("history", "Lists the kept versions of the résumé, newest first.", nil, nil),
+			tool("restore", "Takes the content back to a version in the history (does not publish).", []string{"name"},
+				map[string]any{"name": map[string]any{"type": "string"}}))
 	}
-	if a.Fila != "" {
-		lista = append(lista,
-			ferramenta("ver_mudancas", "Mostra o que mudou em relação ao que está publicado, e a versão a passar para publicar.", nil, nil),
-			ferramenta("publicar", "Põe no ar o conteúdo gravado. Use só quando o dono pedir, depois de mostrar a ele o resultado de ver_mudancas; passe a versao que veio de lá.", []string{"versao"},
-				map[string]any{"versao": map[string]any{"type": "string"}}),
-			ferramenta("estado_publicacao", "Diz se a publicação está na fila, gerando, no ar ou se falhou.", nil, nil))
+	if e.Queue != "" {
+		list = append(list,
+			tool("view_changes", "Shows what changed compared with what is published, and the version to pass to publish.", nil, nil),
+			tool("publish", "Puts the saved content online. Use only when the owner asks, after showing them the result of view_changes; pass the version that came from there.", []string{"version"},
+				map[string]any{"version": map[string]any{"type": "string"}}),
+			tool("publish_status", "Says whether the publication is queued, building, online or failed.", nil, nil))
 	}
-	return lista
+	return list
 }
 
-// emJSON é o texto das respostas que são dados.
-func emJSON(v any) (string, error) {
-	dados, err := json.MarshalIndent(v, "", " ")
-	return string(dados), err
+// asJSON is the text of answers that are data.
+func asJSON(v any) (string, error) {
+	data, err := json.MarshalIndent(v, "", " ")
+	return string(data), err
 }
 
-// publicacao atende as ferramentas que não mexem em blocos.
-func publicacao(amb Ambiente, nome string, a argumentos) (string, bool, error) {
+// publishing serves the tools that do not touch blocks.
+func publishing(env Env, name string, a arguments) (string, bool, error) {
 	switch {
-	case nome == "ver_texto":
-		texto, err := verTexto(amb, a)
-		return texto, true, err
-	case nome == "ver_texto_do_pdf" && amb.Fila != "":
-		texto, err := verTextoDoPDF(amb.Fila, a)
-		return texto, true, err
-	case nome == "historico" && amb.Historico != "":
-		lista, err := Historico(amb.Historico)
+	case name == "view_text":
+		text, err := viewText(env, a)
+		return text, true, err
+	case name == "view_pdf_text" && env.Queue != "":
+		text, err := viewPDFText(env.Queue, a)
+		return text, true, err
+	case name == "history" && env.History != "":
+		list, err := History(env.History)
 		if err != nil {
 			return "", true, err
 		}
-		texto, err := emJSON(lista[:min(30, len(lista))])
-		return texto, true, err
-	case nome == "restaurar" && amb.Historico != "":
-		if err := Restaurar(amb.Pasta, a.Nome, amb.registro("claude")); err != nil {
+		text, err := asJSON(list[:min(30, len(list))])
+		return text, true, err
+	case name == "restore" && env.History != "":
+		if err := Restore(env.Dir, a.Name, env.record("claude")); err != nil {
 			return "", true, err
 		}
-		return "versão restaurada no conteúdo (nada foi publicado)", true, nil
-	case nome == "ver_mudancas" && amb.Fila != "":
-		versao, lista, err := Mudancas(amb.Pasta, amb.Fila)
+		return "version restored in the content (nothing was published)", true, nil
+	case name == "view_changes" && env.Queue != "":
+		version, list, err := Changes(env.Dir, env.Queue)
 		if err != nil {
 			return "", true, err
 		}
-		if err := ocultarTelefone(amb, lista); err != nil {
+		if err := hidePhone(env, list); err != nil {
 			return "", true, err
 		}
-		texto, err := emJSON(map[string]any{"versao": versao, "mudancas": lista})
-		return texto, true, err
-	case nome == "publicar" && amb.Fila != "":
-		if err := Publicar(amb.Pasta, amb.Fila, a.Versao, "claude"); err != nil {
+		text, err := asJSON(map[string]any{"version": version, "changes": list})
+		return text, true, err
+	case name == "publish" && env.Queue != "":
+		if err := Publish(env.Dir, env.Queue, a.Version, "claude"); err != nil {
 			return "", true, err
 		}
-		return "pedido de publicação na fila; confira com estado_publicacao", true, nil
-	case nome == "estado_publicacao" && amb.Fila != "":
-		e, err := LerEstado(amb.Fila)
+		return "publication request queued; check with publish_status", true, nil
+	case name == "publish_status" && env.Queue != "":
+		s, err := ReadStatus(env.Queue)
 		if err != nil {
 			return "", true, err
 		}
-		texto, err := emJSON(e)
-		return texto, true, err
+		text, err := asJSON(s)
+		return text, true, err
 	}
 	return "", false, nil
 }
 
-func chamar(amb Ambiente, nome string, brutos json.RawMessage) (string, error) {
-	pasta := amb.Pasta
-	var a argumentos
-	if len(brutos) > 0 {
-		if err := estrito(brutos, &a); err != nil {
+func call(env Env, name string, raw json.RawMessage) (string, error) {
+	dir := env.Dir
+	var a arguments
+	if len(raw) > 0 {
+		if err := strict(raw, &a); err != nil {
 			return "", err
 		}
 	}
-	if texto, atendida, err := publicacao(amb, nome, a); atendida {
-		return texto, err
+	if text, served, err := publishing(env, name, a); served {
+		return text, err
 	}
-	versao, err := Versao(pasta)
+	version, err := Version(dir)
 	if err != nil {
 		return "", err
 	}
-	d, idiomas, err := Ler(pasta)
+	d, codes, err := Read(dir)
 	if err != nil {
 		return "", err
 	}
-	switch nome {
-	case "ler_curriculo":
-		dados, err := json.MarshalIndent(map[string]any{"idiomas": idiomas, "documento": paraLeitura(d)}, "", " ")
-		return string(dados), err
-	case "gravar_campos":
+	switch name {
+	case "read_resume":
+		data, err := json.MarshalIndent(map[string]any{"languages": codes, "document": forReading(d)}, "", " ")
+		return string(data), err
+	case "save_fields":
 		c := struct {
-			Nome       *string `json:"nome"`
-			Email      *string `json:"email"`
-			Atualizado *string `json:"atualizado"`
-			Titulo     Texto   `json:"titulo"`
-			Local      Texto   `json:"local"`
-			Perfil     Texto   `json:"perfil"`
-			// preenchido com o atual: o envio parcial não apaga o resto
-			Telefone *conteudo.Telefone `json:"telefone"`
-		}{Titulo: d.Titulo, Local: d.Local, Perfil: d.Perfil}
-		// os mapas já vêm preenchidos: o envio só troca os idiomas que traz
-		c.Titulo, c.Local, c.Perfil = copiaTexto(d.Titulo), copiaTexto(d.Local), copiaTexto(d.Perfil)
-		telefone := d.Telefone
-		c.Telefone = &telefone
-		if err := estrito(a.Campos, &c); err != nil {
+			Name     *string `json:"name"`
+			Email    *string `json:"email"`
+			Updated  *string `json:"updated"`
+			Title    Text    `json:"title"`
+			Location Text    `json:"location"`
+			Profile  Text    `json:"profile"`
+			// filled with the current one: a partial send does not erase the rest
+			Phone *content.Phone `json:"phone"`
+		}{}
+		// the maps come filled: the send only swaps the languages it brings
+		c.Title, c.Location, c.Profile = copyText(d.Title), copyText(d.Location), copyText(d.Profile)
+		phone := d.Phone
+		c.Phone = &phone
+		if err := strict(a.Fields, &c); err != nil {
 			return "", err
 		}
-		if c.Telefone != nil {
-			d.Telefone = *c.Telefone
+		if c.Phone != nil {
+			d.Phone = *c.Phone
 		}
-		for destino, valor := range map[*string]*string{&d.Nome: c.Nome, &d.Email: c.Email, &d.Atualizado: c.Atualizado} {
-			if valor != nil {
-				*destino = *valor
+		for target, value := range map[*string]*string{&d.Name: c.Name, &d.Email: c.Email, &d.Updated: c.Updated} {
+			if value != nil {
+				*target = *value
 			}
 		}
-		d.Titulo, d.Local, d.Perfil = c.Titulo, c.Local, c.Perfil
-	case "gravar_bloco", "remover_bloco", "mover_bloco":
-		if !slices.Contains(secoes, a.Secao) {
-			return "", fmt.Errorf("secao tem de ser uma de %v", secoes)
+		d.Title, d.Location, d.Profile = c.Title, c.Location, c.Profile
+	case "save_block", "remove_block", "move_block":
+		if !slices.Contains(sections, a.Section) {
+			return "", fmt.Errorf("section must be one of %v", sections)
 		}
-		if err := naSecao(&d, nome, a); err != nil {
+		if err := inSection(&d, name, a); err != nil {
 			return "", err
 		}
 	default:
-		return "", errors.New("ferramenta desconhecida")
+		return "", errors.New("unknown tool")
 	}
-	avisos, err := SalvarCom(pasta, d, versao, amb.registro("claude"))
+	warnings, err := SaveWith(dir, d, version, env.record("claude"))
 	if err != nil {
 		return "", err
 	}
-	texto := "gravado (nada foi publicado)"
-	if depois, err := Versao(pasta); err == nil && depois == versao {
-		texto = "nada mudou: os valores já eram esses"
+	text := "saved (nothing was published)"
+	if after, err := Version(dir); err == nil && after == version {
+		text = "nothing changed: the values were already these"
 	}
-	for _, aviso := range avisos {
-		texto += "\nrever a tradução: " + aviso
+	for _, warning := range warnings {
+		text += "\ncheck the translation: " + warning
 	}
-	return texto, nil
+	return text, nil
 }
 
-func copiaTexto(t Texto) Texto {
-	c := Texto{}
+func copyText(t Text) Text {
+	c := Text{}
 	for k, v := range t {
 		c[k] = v
 	}
 	return c
 }
 
-func naSecao(d *Documento, operacao string, a argumentos) error {
-	switch a.Secao {
+func inSection(d *Document, operation string, a arguments) error {
+	switch a.Section {
 	case "links":
-		return mexer(&d.Links, operacao, a, func(x *conteudo.Link) string { return x.ID }, nil)
-	case "competencias":
-		return mexer(&d.Competencias, operacao, a, func(x *Competencia) string { return x.ID }, nil)
-	case "experiencias":
-		return mexer(&d.Experiencias, operacao, a, func(x *Experiencia) string { return x.ID }, lugar)
-	case "certificacoes":
-		return mexer(&d.Certificacoes, operacao, a, func(x *Certificacao) string { return x.ID }, nil)
-	case "formacao":
-		return mexer(&d.Formacao, operacao, a, func(x *Formacao) string { return x.ID }, nil)
+		return change(&d.Links, operation, a, func(x *content.Link) string { return x.ID }, nil)
+	case "skills":
+		return change(&d.Skills, operation, a, func(x *Skill) string { return x.ID }, nil)
+	case "experience":
+		return change(&d.Experience, operation, a, func(x *Job) string { return x.ID }, placeOf)
+	case "certifications":
+		return change(&d.Certifications, operation, a, func(x *Certification) string { return x.ID }, nil)
+	case "education":
+		return change(&d.Education, operation, a, func(x *Education) string { return x.ID }, nil)
 	default:
-		return mexer(&d.Idiomas, operacao, a, func(x *Idioma) string { return x.ID }, nil)
+		return change(&d.Languages, operation, a, func(x *Language) string { return x.ID }, nil)
 	}
 }
 
-// lugar é onde entra um emprego novo: antes do primeiro que terminou antes.
-func lugar(lista []Experiencia, novo Experiencia) int {
-	for i := range lista {
-		if ordem([]Experiencia{novo, lista[i]}) == nil {
+// placeOf is where a new job goes: before the first one that ended earlier.
+func placeOf(list []Job, fresh Job) int {
+	for i := range list {
+		if inOrder([]Job{fresh, list[i]}) == nil {
 			return i
 		}
 	}
-	return len(lista)
+	return len(list)
 }
 
-func mexer[T any](lista *[]T, operacao string, a argumentos, id func(*T) string, onde func([]T, T) int) error {
-	procurar := a.ID
-	if operacao == "gravar_bloco" {
-		var so struct {
+func change[T any](list *[]T, operation string, a arguments, id func(*T) string, where func([]T, T) int) error {
+	wanted := a.ID
+	if operation == "save_block" {
+		var only struct {
 			ID string `json:"id"`
 		}
-		if err := json.Unmarshal(a.Bloco, &so); err != nil {
-			return errors.New("bloco tem de ser um objeto")
+		if err := json.Unmarshal(a.Block, &only); err != nil {
+			return errors.New("block must be an object")
 		}
-		procurar = so.ID
+		wanted = only.ID
 	}
-	i := slices.IndexFunc(*lista, func(x T) bool { return procurar != "" && id(&x) == procurar })
-	if i < 0 && (operacao != "gravar_bloco" || procurar != "") {
-		return fmt.Errorf("não há bloco %q em %s", procurar, a.Secao)
+	i := slices.IndexFunc(*list, func(x T) bool { return wanted != "" && id(&x) == wanted })
+	if i < 0 && (operation != "save_block" || wanted != "") {
+		return fmt.Errorf("there is no block %q in %s", wanted, a.Section)
 	}
-	if operacao == "mover_bloco" && a.Posicao < 1 {
-		return errors.New("posicao é obrigatória, a partir de 1")
+	if operation == "move_block" && a.Position < 1 {
+		return errors.New("position is required, starting at 1")
 	}
-	switch operacao {
-	case "gravar_bloco":
+	switch operation {
+	case "save_block":
 		var x T
 		if i >= 0 {
-			x = (*lista)[i]
+			x = (*list)[i]
 		}
-		if err := estrito(a.Bloco, &x); err != nil {
+		if err := strict(a.Block, &x); err != nil {
 			return err
 		}
 		switch {
 		case i >= 0:
-			(*lista)[i] = x
-		case onde != nil:
-			*lista = slices.Insert(*lista, onde(*lista, x), x)
+			(*list)[i] = x
+		case where != nil:
+			*list = slices.Insert(*list, where(*list, x), x)
 		default:
-			*lista = append(*lista, x)
+			*list = append(*list, x)
 		}
-	case "remover_bloco":
-		*lista = slices.Delete(*lista, i, i+1)
-	case "mover_bloco":
-		x := (*lista)[i]
-		*lista = slices.Delete(*lista, i, i+1)
-		*lista = slices.Insert(*lista, max(0, min(a.Posicao-1, len(*lista))), x)
+	case "remove_block":
+		*list = slices.Delete(*list, i, i+1)
+	case "move_block":
+		x := (*list)[i]
+		*list = slices.Delete(*list, i, i+1)
+		*list = slices.Insert(*list, max(0, min(a.Position-1, len(*list))), x)
 	}
 	return nil
 }

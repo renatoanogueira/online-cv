@@ -1,18 +1,18 @@
 /dist/
 /cv
-/.dist-novo-*
-# currículos em PDF e variáveis locais nunca entram
+/.dist-new-*
+# PDF résumés and local variables never get in
 *.pdf
 *.doc
 *.docx
 *.odt
 .env*
-# a lista de termos proibidos fica fora do repositório
-termos-proibidos*
+# the blocklist stays out of the repository
+blocked-terms*
 .DS_Store
-# o que o compose cria no servidor
-/deploy/dados/
-/deploy/fila/
-/deploy/publico/
-/deploy/segredos/
-/deploy/estado/
+# what compose creates on the server
+/deploy/data/
+/deploy/queue/
+/deploy/public/
+/deploy/secrets/
+/deploy/state/

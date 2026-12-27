@@ -2,36 +2,56 @@ package main
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
-func TestRodar(t *testing.T) {
-	exemplo := os.DirFS("../../internal/conteudo/testdata")
-	raiz := t.TempDir()
-	if err := os.CopyFS(raiz+"/conteudo", exemplo); err != nil {
+func TestRun(t *testing.T) {
+	example := os.DirFS("../../internal/content/testdata")
+	root := t.TempDir()
+	if err := os.CopyFS(root+"/content", example); err != nil {
 		t.Fatal(err)
 	}
-	t.Chdir(raiz)
+	t.Chdir(root)
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("CV_TERMOS", "")
-	t.Setenv("CV_TERMOS_ARQUIVO", "")
-	for _, args := range [][]string{nil, {"outro"}, {"gerar", "a mais"}, {"validar"}} {
-		if rodar(args) == nil {
-			t.Fatalf("%q: esperava erro", args)
+	t.Setenv("CV_TERMS", "")
+	t.Setenv("CV_TERMS_FILE", "")
+	t.Setenv("CV_CONTACT_FORM", "")
+	for _, args := range [][]string{nil, {"other"}, {"build", "extra"}, {"validate"}} {
+		if run(args) == nil {
+			t.Fatalf("%q: expected an error", args)
 		}
 	}
-	for _, args := range [][]string{{"gerar", "--sem-pdf"}, {"validar", "--sem-pdf"}, {"privacidade"}} {
-		if err := rodar(args); err != nil {
+	form := func() bool {
+		page, err := os.ReadFile("dist/index.html")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Contains(string(page), `id="request"`)
+	}
+	for _, args := range [][]string{{"build", "--no-pdf"}, {"validate", "--no-pdf"}, {"privacy"}} {
+		if err := run(args); err != nil {
 			t.Fatalf("%q: %v", args, err)
 		}
 	}
-	// conteúdo quebrado: validar falha mesmo com dist/ pronto
-	if err := os.WriteFile("conteudo/comum.yaml", []byte("endereco: x\n"), 0o644); err != nil {
+	// without a bot there is no form to send
+	if form() {
+		t.Error("the form showed without a bot")
+	}
+	t.Setenv("CV_CONTACT_FORM", "true")
+	if err := run([]string{"build", "--no-pdf"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"gerar", "--sem-pdf"}, {"validar", "--sem-pdf"}} {
-		if rodar(args) == nil {
-			t.Fatalf("%q: esperava erro", args)
+	if !form() {
+		t.Error("the form is missing")
+	}
+	// broken content: validate fails even with dist/ ready
+	if err := os.WriteFile("content/common.yaml", []byte("address: x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"build", "--no-pdf"}, {"validate", "--no-pdf"}} {
+		if run(args) == nil {
+			t.Fatalf("%q: expected an error", args)
 		}
 	}
 }

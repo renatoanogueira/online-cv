@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Name}} · {{.Title}}</title>
+  <link rel="stylesheet" href="print.css">
+</head>
+<body>
+<header>
+  <h1>{{.Name}}</h1>
+  <p class="headline">{{.Title}}</p>
+  <p class="contacts"><span>{{.Location}}</span> {{with .Phone}}<span>{{.}}</span> {{end}}<a href="mailto:{{.Email}}">{{.Email}}</a>{{range .Links}} <a href="{{.URL}}">{{noScheme .URL}}</a>{{end}}</p>
+</header>
+<h2>{{.Labels.Profile}}</h2>
+<p>{{.Profile}}</p>
+<h2>{{.Labels.Experience}}</h2>
+{{- range .Experience}}
+<section class="job">
+  <h3>{{.Role}}</h3>
+  <p class="when">{{.Start.Text}}{{if ne .Start.Value .End.Value}} – {{.End.Text}}{{end}}</p>
+  <p class="where">{{.Company}}{{with .Location}} · {{.}}{{end}}</p>
+  <ul>
+    {{- range .Items}}
+    <li>{{.}}</li>
+    {{- end}}
+  </ul>
+  {{- with .Technologies}}
+  <p class="technologies">{{join .}}</p>
+  {{- end}}
+</section>
+{{- end}}
+{{- if .Skills}}
+<h2>{{.Labels.Skills}}</h2>
+{{- range .Skills}}
+<p class="line"><b>{{.Name}}:</b> {{join .Items}}</p>
+{{- end}}
+{{- end}}
+{{- if .Certifications}}
+<h2>{{.Labels.Certifications}}</h2>
+{{- range .Certifications}}
+<p class="line">{{.Name}}{{with .Issuer}} · {{.}}{{end}}{{if .Date.Value}} · {{.Date.Text}}{{end}}</p>
+{{- end}}
+{{- end}}
+{{- if .Education}}
+<h2>{{.Labels.Education}}</h2>
+{{- range .Education}}
+<p class="line"><b>{{.Course}}</b> · {{.Institution}} · {{.Start.Text}}{{if .End.Value}} – {{.End.Text}}{{end}}</p>
+{{- end}}
+{{- end}}
+{{- if .Languages}}
+<h2>{{.Labels.Languages}}</h2>
+{{- range .Languages}}
+<p class="line"><b>{{.Name}}:</b> {{.Level}}</p>
+{{- end}}
+{{- end}}
+<p class="updated">{{.Labels.Updated}} {{.Updated.Text}}</p>
+</body>
+</html>

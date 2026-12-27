@@ -1,0 +1,29 @@
+# Datos ficticios.
+title: Ingeniería de Ejemplo
+location: Ciudad, País
+profile: Perfil ficticio para desarrollo.
+skills:
+  cloud:
+    name: Nube
+    items:
+      - Elemento ficticio
+experience:
+  company-b:
+    role: Puesto B
+    location: Remoto
+    items:
+      - Actividad ficticia
+  company-a:
+    role: Puesto A
+    items:
+      - Otra actividad ficticia
+certifications:
+  cert:
+    name: Certificación de Ejemplo
+education:
+  course:
+    course: Curso de Ejemplo
+languages:
+  portuguese:
+    name: Portugués
+    level: Nativo

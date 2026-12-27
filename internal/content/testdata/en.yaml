@@ -1,0 +1,29 @@
+# Fictitious data.
+title: Example Engineering
+location: City, Country
+profile: Fictitious profile for development.
+skills:
+  cloud:
+    name: Cloud
+    items:
+      - Fictitious item
+experience:
+  company-b:
+    role: Role B
+    location: Remote
+    items:
+      - Fictitious activity
+  company-a:
+    role: Role A
+    items:
+      - Another fictitious activity
+certifications:
+  cert:
+    name: Example Certification
+education:
+  course:
+    course: Example Course
+languages:
+  portuguese:
+    name: Portuguese
+    level: Native
