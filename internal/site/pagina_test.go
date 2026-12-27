@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
-	"github.com/renatoanogueira/curriculo-online-publico/templates"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/templates"
 )
 
 // textos junta todas as strings de um valor, menos os campos pedidos.

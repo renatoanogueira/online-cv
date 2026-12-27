@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
 )
 
 // pagina é só o que o modelo mostra. O telefone só entra codificado, e só com

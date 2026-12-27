@@ -1,4 +1,4 @@
-# curriculo-online
+# online-cv
 
 Currículo online a partir de uma única fonte de dados. Os mesmos arquivos YAML geram a página, os PDFs e o texto que sistemas e agentes de IA leem, em português, inglês e espanhol.
 

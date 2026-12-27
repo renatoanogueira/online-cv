@@ -4,7 +4,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
 )
 
 // barra é a posição de um emprego no gráfico, em porcentagem da largura.

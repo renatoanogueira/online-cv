@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/site"
+	"github.com/renatoanogueira/online-cv/internal/site"
 )
 
 //go:embed tela.html

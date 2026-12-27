@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
 )
 
 // pasta copia o exemplo fictício e acrescenta um segundo idioma.

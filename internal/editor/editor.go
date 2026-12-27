@@ -21,8 +21,8 @@ import (
 
 	"go.yaml.in/yaml/v4"
 
-	"github.com/renatoanogueira/curriculo-online-publico/internal/conteudo"
-	"github.com/renatoanogueira/curriculo-online-publico/internal/site"
+	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/site"
 )
 
 // Texto é um campo traduzível: idioma -> valor.
