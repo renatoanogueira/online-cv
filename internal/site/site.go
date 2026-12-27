@@ -1,4 +1,4 @@
-// Package site gera e valida a pasta publicável.
+// Package site builds and validates the publishable folder.
 package site
 
 import (
@@ -13,278 +13,284 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/renatoanogueira/online-cv/internal/conteudo"
-	"github.com/renatoanogueira/online-cv/internal/privacidade"
+	"github.com/renatoanogueira/online-cv/internal/content"
+	"github.com/renatoanogueira/online-cv/internal/privacy"
 	"github.com/renatoanogueira/online-cv/templates"
 )
 
-// Avisos recebe o que não impede a geração.
-var Avisos io.Writer = os.Stderr
+// Warnings receives what does not stop the build.
+var Warnings io.Writer = os.Stderr
 
-// ComPDF liga a geração e a conferência dos PDFs, que precisam do Chromium e do
-// poppler (a imagem de contêiner tem os dois). Desligado, o botão não aparece.
-var ComPDF = true
+// WithPDF turns on building and checking the PDFs, which need Chromium and
+// poppler (the container image has both). Off, the button does not show.
+var WithPDF = true
 
-// esperados são os arquivos copiados que toda geração tem de ter, além das páginas.
-var esperados = []string{"estilo.css", "pagina.js",
-	"fontes/IBMPlexMono-Regular.woff2", "fontes/IBMPlexMono-SemiBold.woff2",
-	"fontes/Archivo.woff2", "fontes/OFL-Archivo.txt", "fontes/OFL-IBM-Plex.txt"}
+// ContactForm puts the "request an update" button and dialog on the page. It
+// only makes sense behind the server with a chat bot configured; a static host
+// has nothing to receive the form.
+var ContactForm = false
 
-// Gerar lê o conteúdo de origem, monta o site numa pasta temporária ao lado de
-// destino e só troca no fim: se algo falhar antes da troca, o destino anterior
-// fica como estava. A checagem de privacidade roda antes da troca.
-func Gerar(origem, destino string) error {
-	return gerar(origem, destino, ComPDF)
+// expected are the copied files every build must have, besides the pages.
+var expected = []string{"style.css", "page.js",
+	"fonts/IBMPlexMono-Regular.woff2", "fonts/IBMPlexMono-SemiBold.woff2",
+	"fonts/Archivo.woff2", "fonts/OFL-Archivo.txt", "fonts/OFL-IBM-Plex.txt"}
+
+// Build reads the content in source, assembles the site in a temporary folder
+// next to target and only swaps at the end: if anything fails before the swap,
+// the previous target stays as it was. The privacy check runs before the swap.
+func Build(source, target string) error {
+	return build(source, target, WithPDF)
 }
 
-func gerar(origem, destino string, comPDF bool) error {
-	c, termos, err := carregar(origem)
+func build(source, target string, withPDF bool) error {
+	c, terms, err := load(source)
 	if err != nil {
 		return err
 	}
-	if err := conferirConteudo(origem, c, termos); err != nil {
+	if err := checkContent(source, c, terms); err != nil {
 		return err
 	}
-	if info, err := os.Lstat(destino); err == nil && !info.IsDir() {
-		return fmt.Errorf("%s existe e não é uma pasta", destino)
+	if info, err := os.Lstat(target); err == nil && !info.IsDir() {
+		return fmt.Errorf("%s exists and is not a folder", target)
 	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 
-	pai := filepath.Dir(destino)
-	novo, err := os.MkdirTemp(pai, ".dist-novo-")
+	parent := filepath.Dir(target)
+	fresh, err := os.MkdirTemp(parent, ".dist-new-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(novo)
-	if err := os.Chmod(novo, 0o755); err != nil {
+	defer os.RemoveAll(fresh)
+	if err := os.Chmod(fresh, 0o755); err != nil {
 		return err
 	}
 
-	if err := escrever(novo, c, comPDF); err != nil {
+	if err := write(fresh, c, withPDF); err != nil {
 		return err
 	}
-	if comPDF {
-		if err := gerarPDFs(novo, c); err != nil {
+	if withPDF {
+		if err := buildPDFs(fresh, c); err != nil {
 			return err
 		}
-		if err := conferirPDFs(novo, c); err != nil {
-			return fmt.Errorf("PDF reprovado, %s não mudou:\n%w", destino, err)
+		if err := checkPDFs(fresh, c); err != nil {
+			return fmt.Errorf("PDF rejected, %s did not change:\n%w", target, err)
 		}
 	}
-	if err := conferirSaidas(novo, c, termos); err != nil {
-		return fmt.Errorf("saída barrada, %s não mudou:\n%s", destino, strings.ReplaceAll(err.Error(), novo, destino))
+	if err := checkOutputs(fresh, c, terms); err != nil {
+		return fmt.Errorf("output blocked, %s did not change:\n%s", target, strings.ReplaceAll(err.Error(), fresh, target))
 	}
-	return trocar(novo, destino)
+	return swap(fresh, target)
 }
 
-func escrever(pasta string, c *conteudo.Conteudo, comPDF bool) error {
-	modelo, err := template.ParseFS(templates.Arquivos, "index.html")
+func write(dir string, c *content.Content, withPDF bool) error {
+	model, err := template.ParseFS(templates.Files, "index.html")
 	if err != nil {
 		return err
 	}
-	if err := os.Mkdir(filepath.Join(pasta, "fontes"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, "fonts"), 0o755); err != nil {
 		return err
 	}
-	// o que não é página é copiado como está
-	for _, nome := range esperados {
-		dados, err := templates.Arquivos.ReadFile(nome)
+	// what is not a page is copied as is
+	for _, name := range expected {
+		data, err := templates.Files.ReadFile(name)
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(pasta, nome), dados, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 			return err
 		}
 	}
-	for _, l := range c.Idiomas() {
-		dados := montar(l)
-		if endereco(l.Codigo) != "" {
-			dados.Raiz = "../"
+	for _, l := range c.Languages() {
+		data := assemble(l)
+		if pathOf(l.Code) != "" {
+			data.Root = "../"
 		}
-		dados.Linguas = escolha(c, l.Codigo, dados.Raiz)
-		if comPDF {
-			dados.PDF = botaoDoPDF(l)
+		data.Switcher = switcher(c, l.Code, data.Root)
+		data.ContactForm = ContactForm
+		if withPDF {
+			data.PDF = pdfButton(l)
 		}
-		var pagina bytes.Buffer
-		if err := modelo.Execute(&pagina, dados); err != nil {
+		var out bytes.Buffer
+		if err := model.Execute(&out, data); err != nil {
 			return err
 		}
-		destino := filepath.Join(pasta, endereco(l.Codigo))
-		if err := os.MkdirAll(destino, 0o755); err != nil {
+		target := filepath.Join(dir, pathOf(l.Code))
+		if err := os.MkdirAll(target, 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(destino, "index.html"), pagina.Bytes(), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(target, "index.html"), out.Bytes(), 0o644); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// paginas são os index.html que a geração tem de produzir.
-func paginas(c *conteudo.Conteudo) []string {
-	var lista []string
-	for _, l := range c.Idiomas() {
-		lista = append(lista, endereco(l.Codigo)+"index.html")
+// pages are the index.html files the build must produce.
+func pages(c *content.Content) []string {
+	var list []string
+	for _, l := range c.Languages() {
+		list = append(list, pathOf(l.Code)+"index.html")
 	}
-	return lista
+	return list
 }
 
-// trocar põe novo no lugar de destino, restaurando o anterior se falhar.
-func trocar(novo, destino string) error {
-	reserva := novo + ".antigo"
-	havia := true
-	if err := os.Rename(destino, reserva); errors.Is(err, fs.ErrNotExist) {
-		havia = false
+// swap puts fresh in place of target, restoring the previous one on failure.
+func swap(fresh, target string) error {
+	backup := fresh + ".old"
+	existed := true
+	if err := os.Rename(target, backup); errors.Is(err, fs.ErrNotExist) {
+		existed = false
 	} else if err != nil {
 		return err
 	}
-	if err := os.Rename(novo, destino); err != nil {
-		if havia {
-			return errors.Join(err, os.Rename(reserva, destino))
+	if err := os.Rename(fresh, target); err != nil {
+		if existed {
+			return errors.Join(err, os.Rename(backup, target))
 		}
 		return err
 	}
-	return os.RemoveAll(reserva)
+	return os.RemoveAll(backup)
 }
 
-// Validar confere o conteúdo de origem e a pasta gerada.
-func Validar(origem, destino string) error {
-	c, termos, err := carregar(origem)
+// Validate checks the content in source and the built folder.
+func Validate(source, target string) error {
+	c, terms, err := load(source)
 	if err != nil {
 		return err
 	}
-	erros := errors.Join(conferirConteudo(origem, c, termos), conferirSaidas(destino, c, termos))
-	if ComPDF {
-		erros = errors.Join(erros, conferirPDFs(destino, c))
+	errs := errors.Join(checkContent(source, c, terms), checkOutputs(target, c, terms))
+	if WithPDF {
+		errs = errors.Join(errs, checkPDFs(target, c))
 	}
-	return erros
+	return errs
 }
 
-// Privacidade procura os termos proibidos em todos os arquivos da pasta.
-func Privacidade(origem, pasta string) error {
-	_, termos, err := carregar(origem)
+// Privacy looks for the blocked terms in every file of the folder.
+func Privacy(source, dir string) error {
+	_, terms, err := load(source)
 	if err != nil {
 		return err
 	}
-	// dist é saída: quem a confere é validar
-	return privacidade.Verificar(pasta, privacidade.Regra{Termos: termos, Pular: "dist"})
+	// dist is output: validate is the one that checks it
+	return privacy.Check(dir, privacy.Rule{Terms: terms, Skip: "dist"})
 }
 
-// carregar lê o conteúdo e a lista de termos. A lista só pode faltar quando o
-// conteúdo é fictício.
-func carregar(origem string) (*conteudo.Conteudo, []privacidade.Termo, error) {
-	c, err := conteudo.Carregar(origem)
+// load reads the content and the terms list. The list may only be missing when
+// the content is fictitious.
+func load(source string) (*content.Content, []privacy.Term, error) {
+	c, err := content.Load(source)
 	if err != nil {
 		return nil, nil, err
 	}
-	termos, err := privacidade.CarregarTermos()
+	terms, err := privacy.LoadTerms()
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(termos) == 0 {
-		if !c.Comum.Ficticio {
-			return nil, nil, errors.New("falta a lista de termos proibidos: defina CV_TERMOS (conteúdo) ou CV_TERMOS_ARQUIVO (caminho), ou crie ~/.config/curriculo-online/termos-proibidos.txt")
+	if len(terms) == 0 {
+		if !c.Common.Fictitious {
+			return nil, nil, errors.New("missing the blocked-terms list: set CV_TERMS (content) or CV_TERMS_FILE (path), or create ~/.config/online-cv/blocked-terms.txt")
 		}
-		fmt.Fprintln(Avisos, "aviso: sem lista de termos proibidos (aceito só porque o conteúdo é fictício)")
+		fmt.Fprintln(Warnings, "warning: no blocked-terms list (accepted only because the content is fictitious)")
 	}
-	return c, termos, nil
+	return c, terms, nil
 }
 
-func conferirConteudo(origem string, c *conteudo.Conteudo, termos []privacidade.Termo) error {
-	return privacidade.Verificar(origem, privacidade.Regra{
-		Termos: termos, Telefones: true, Declarado: c.Comum.Telefone.Numero, NoConteudo: true,
+func checkContent(source string, c *content.Content, terms []privacy.Term) error {
+	return privacy.Check(source, privacy.Rule{
+		Terms: terms, Phones: true, Declared: c.Common.Phone.Number, InContent: true,
 	})
 }
 
-// legiveis são as saídas que a checagem sabe ler como texto.
-var legiveis = []string{".html", ".json", ".md", ".txt", ".css", ".js", ".svg", ".xml", ".pdf", ""}
+// readable are the outputs the check knows how to read as text.
+var readable = []string{".html", ".json", ".md", ".txt", ".css", ".js", ".svg", ".xml", ".pdf", ""}
 
-func conferirSaidas(pasta string, c *conteudo.Conteudo, termos []privacidade.Termo) error {
-	if err := conferirArquivos(pasta, paginas(c)); err != nil {
+func checkOutputs(dir string, c *content.Content, terms []privacy.Term) error {
+	if err := checkFiles(dir, pages(c)); err != nil {
 		return err
 	}
-	err := filepath.WalkDir(pasta, func(caminho string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		if filepath.Ext(caminho) == ".woff2" {
-			dados, err := os.ReadFile(caminho)
-			if err != nil || !privacidade.BinarioAceito(dados) {
-				return fmt.Errorf("%s: fonte que não está na lista das aceitas", caminho)
+		if filepath.Ext(path) == ".woff2" {
+			data, err := os.ReadFile(path)
+			if err != nil || !privacy.AcceptedBinary(data) {
+				return fmt.Errorf("%s: font that is not on the accepted list", path)
 			}
 			return nil
 		}
-		if ext := filepath.Ext(caminho); !slices.Contains(legiveis, ext) || (ext == "" && d.Name() != "_headers") {
-			return fmt.Errorf("%s: a checagem de privacidade não sabe ler este tipo de arquivo", caminho)
+		if ext := filepath.Ext(path); !slices.Contains(readable, ext) || (ext == "" && d.Name() != "_headers") {
+			return fmt.Errorf("%s: the privacy check cannot read this kind of file", path)
 		}
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	return errors.Join(privacidade.Verificar(pasta, privacidade.Regra{
-		Termos: termos, Telefones: true, Declarado: c.Comum.Telefone.Numero, PDF: textoDoPDF,
-		NosPDF: c.Comum.Telefone.Publicar,
-	}), conferirBotao(pasta, paginas(c), c.Comum.Telefone))
+	return errors.Join(privacy.Check(dir, privacy.Rule{
+		Terms: terms, Phones: true, Declared: c.Common.Phone.Number, PDF: pdfText,
+		InPDFs: c.Common.Phone.Publish,
+	}), checkButton(dir, pages(c), c.Common.Phone))
 }
 
-// conferirBotao é a exceção do telefone: o número codificado só pode estar uma
-// vez em cada página, no botão, e só com a chave ligada.
-func conferirBotao(pasta string, paginas []string, t conteudo.Telefone) error {
-	if t.Numero == "" {
+// checkButton is the phone exception: the encoded number may only appear once
+// per page, on the button, and only with the switch on.
+func checkButton(dir string, pages []string, p content.Phone) error {
+	if p.Number == "" {
 		return nil
 	}
-	codigo := codificar(t.Numero)
-	return filepath.WalkDir(pasta, func(caminho string, d fs.DirEntry, err error) error {
+	code := encode(p.Number)
+	return filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		dados, err := os.ReadFile(caminho)
+		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		aceitas := 0
-		if rel, err := filepath.Rel(pasta, caminho); err == nil && t.Publicar && slices.Contains(paginas, filepath.ToSlash(rel)) {
-			aceitas = bytes.Count(dados, []byte(`data-t="`+template.HTMLEscapeString(codigo)+`"`))
-			aceitas = min(aceitas, 1)
+		accepted := 0
+		if rel, err := filepath.Rel(dir, path); err == nil && p.Publish && slices.Contains(pages, filepath.ToSlash(rel)) {
+			accepted = bytes.Count(data, []byte(`data-t="`+template.HTMLEscapeString(code)+`"`))
+			accepted = min(accepted, 1)
 		}
-		escrito := bytes.Count(dados, []byte(codigo)) + bytes.Count(dados, []byte(template.HTMLEscapeString(codigo)))
-		if template.HTMLEscapeString(codigo) == codigo {
-			escrito /= 2
+		written := bytes.Count(data, []byte(code)) + bytes.Count(data, []byte(template.HTMLEscapeString(code)))
+		if template.HTMLEscapeString(code) == code {
+			written /= 2
 		}
-		if escrito > aceitas {
-			return fmt.Errorf("%s: telefone codificado fora do botão", caminho)
+		if written > accepted {
+			return fmt.Errorf("%s: encoded phone outside the button", path)
 		}
 		return nil
 	})
 }
 
-// conferirArquivos exige todos os arquivos esperados, não vazios.
-func conferirArquivos(pasta string, paginas []string) error {
-	var erros []error
-	for _, nome := range slices.Concat(paginas, esperados) {
-		caminho := filepath.Join(pasta, nome)
-		info, err := os.Stat(caminho)
+// checkFiles requires every expected file, not empty.
+func checkFiles(dir string, pages []string) error {
+	var errs []error
+	for _, name := range slices.Concat(pages, expected) {
+		path := filepath.Join(dir, name)
+		info, err := os.Stat(path)
 		switch {
 		case err != nil:
-			erros = append(erros, fmt.Errorf("falta %s: %w", caminho, err))
+			errs = append(errs, fmt.Errorf("missing %s: %w", path, err))
 		case !info.Mode().IsRegular() || info.Size() == 0:
-			erros = append(erros, fmt.Errorf("%s está vazio ou não é um arquivo", caminho))
+			errs = append(errs, fmt.Errorf("%s is empty or not a file", path))
 		}
 	}
-	return errors.Join(erros...)
+	return errors.Join(errs...)
 }
 
-// Conferir valida o conteúdo como a geração faz, sem gerar nada.
-func Conferir(origem string) error {
-	c, termos, err := carregar(origem)
+// Verify validates the content as the build does, without building.
+func Verify(source string) error {
+	c, terms, err := load(source)
 	if err != nil {
 		return err
 	}
-	return conferirConteudo(origem, c, termos)
+	return checkContent(source, c, terms)
 }
 
-// Previa gera o site sem os PDFs, para ver uma edição.
-func Previa(origem, destino string) error {
-	return gerar(origem, destino, false)
+// Preview builds the site without the PDFs, to look at an edit.
+func Preview(source, target string) error {
+	return build(source, target, false)
 }

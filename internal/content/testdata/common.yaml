@@ -1,0 +1,34 @@
+# Fictitious data.
+fictitious: true
+updated: 2026-12-24
+name: Example Person
+email: person@example.com
+phone:
+  number: +000 000 000 000
+links:
+  - id: site
+    name: Site
+    url: https://example.com
+skills:
+  - id: cloud
+experience:
+  - id: company-b
+    company: Company B
+    start: 2015-03
+    end: current
+    technologies: [ToolOne, ToolTwo]
+  - id: company-a
+    company: Company A
+    start: 2010
+    end: 2015-02
+certifications:
+  - id: cert
+    issuer: Example Issuer
+    date: 2020
+education:
+  - id: course
+    institution: Example School
+    start: 2005
+    end: 2009
+languages:
+  - id: portuguese

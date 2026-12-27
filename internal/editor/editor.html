@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Résumé editor</title>
+<style>
+:root { color-scheme: light; --bg: #f7f8fa; --panel: #fff; --text: #141b24; --muted: #4f5b69; --border: #c9d1da; --accent: #0b5a8a; --on-accent: #fff; --error: #a11d1d; }
+/* follows the system; the bulb switches, as on the site */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #07090f; --panel: #10141f; --text: #eef2f8; --muted: #a3adbd; --border: #2a3346; --accent: #5ee7f2; --on-accent: #06222a; --error: #ff9b9b; } :root:not([data-theme="light"]) #theme .glass { fill: none; } :root:not([data-theme="light"]) #theme .rays { display: none; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #07090f; --panel: #10141f; --text: #eef2f8; --muted: #a3adbd; --border: #2a3346; --accent: #5ee7f2; --on-accent: #06222a; --error: #ff9b9b; }
+#theme { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; }
+#theme svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+#theme .glass { fill: #ffd166; }
+:root[data-theme="dark"] #theme .glass { fill: none; }
+:root[data-theme="dark"] #theme .rays { display: none; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 2; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+header div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; max-width: 76rem; margin: 0 auto; }
+h1 { flex: 1; margin: 0; min-width: 9rem; font-size: 1.1rem; }
+nav { max-width: 76rem; margin: 0.5rem auto 0; display: flex; gap: 1rem; overflow-x: auto; white-space: nowrap; }
+nav a { padding: 0.25rem 0; }
+a { color: var(--accent); }
+main { max-width: 76rem; margin: 0 auto; padding: 0 1rem 4rem; }
+h2 { margin: 2rem 0 0.75rem; font-size: 1.05rem; }
+.block { margin-bottom: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.bar strong { flex: 1; min-width: 8rem; overflow-wrap: anywhere; }
+.fields, .translations { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.translations { margin-top: 0.75rem; }
+label { display: block; color: var(--muted); font-size: 0.8rem; }
+input, textarea { display: block; width: 100%; margin-top: 0.2rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+input { min-height: 2.6rem; }
+input[type="checkbox"] { display: inline; width: 1.1rem; min-height: 0; margin: 0 0.4rem 0 0; vertical-align: middle; }
+select { display: block; width: 100%; max-width: 16rem; min-height: 2.6rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+textarea { resize: vertical; field-sizing: content; min-height: 2.6rem; }
+button { min-height: 2.6rem; padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.remove { color: var(--error); }
+#languages [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+button:disabled { opacity: 0.5; cursor: default; }
+#notice { max-width: 76rem; margin: 0.75rem auto 0; padding: 0 1rem; white-space: pre-wrap; }
+#publication { max-width: 76rem; margin: 1rem auto 0; padding: 0 1rem; }
+#publication h2 { margin-top: 0; }
+#publication-status { white-space: pre-line; }
+#changes li, #history li { margin-bottom: 0.4rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+#changes del { color: var(--error); }
+#notice.error { color: var(--error); font-weight: 600; }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Résumé editor</h1>
+  <span id="state" role="status"></span>
+  <span id="languages" role="group"><button type="button" data-lang="en" lang="en">EN</button> <button type="button" data-lang="pt" lang="pt-BR">PT</button></span>
+  <button type="button" id="theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="glass" cx="12" cy="11" r="5"/><line x1="10" y1="19" x2="14" y2="19"/><line x1="11" y1="22" x2="13" y2="22"/><g class="rays"><line x1="12" y1="1" x2="12" y2="3"/><line x1="2" y1="11" x2="4" y2="11"/><line x1="20" y1="11" x2="22" y2="11"/><line x1="5" y1="4" x2="6" y2="5"/><line x1="19" y1="4" x2="18" y2="5"/></g></svg></button>
+  <button type="button" id="discard">Discard</button>
+  <button type="button" id="preview">Preview</button>
+  <button type="button" id="save" class="primary" disabled>Save</button>
+  <form method="post" action="logout" id="logout-form"><button type="submit" id="logout">Sign out</button></form>
+</div>
+<nav id="index" aria-label="Sections"></nav>
+</header>
+<p id="notice" role="alert"></p>
+<section id="publication" hidden aria-labelledby="publication-title">
+  <h2 id="publication-title"></h2>
+  <p id="publication-status" role="status"></p>
+  <ul id="changes"></ul>
+  <p><button type="button" id="publish" class="primary"></button></p>
+  <details><summary id="history-title"></summary><ul id="history"></ul></details>
+</section>
+<main id="screen"></main>
+<script>
+'use strict';
+const TOKEN = '{{TOKEN}}';
+const NAMES = { en: 'English', pt: 'Português', es: 'Español' };
+let doc, codes, version, dirty = false;
+const $ = (id) => document.getElementById(id);
+
+// the language of the panel is separate from the languages of the content
+const PT = {
+  'Saved. The site only changes when you publish.': 'Salvo. O site só muda quando você publicar.',
+  'Publishing': 'Publicação', 'Publish': 'Publicar', 'History': 'Histórico', 'Restore': 'Restaurar',
+  'Nothing to publish: what is saved is what is online.': 'Nada a publicar: o que está gravado é o que está no ar.',
+  'Changes compared with what is online:': 'Mudanças em relação ao que está no ar:',
+  'never published': 'nunca publicado', 'queued': 'na fila', 'building': 'gerando', 'online': 'no ar', 'failed': 'falhou',
+  'Save before publishing.': 'Salve antes de publicar.', 'Save or discard before restoring.': 'Salve ou descarte antes de restaurar.',
+  'Restore this version? The current one goes to the history. Nothing is published.': 'Voltar o conteúdo a esta versão? A de agora vai para o histórico. Nada é publicado.',
+  'on the screen': 'pela tela', 'by Claude': 'pelo Claude', 'Publish what is saved?': 'Pôr no ar o que está gravado?',
+  'Résumé editor': 'Editor do currículo', 'Sign out': 'Sair', 'Switch to light mode': 'Ativar o modo claro', 'Switch to dark mode': 'Ativar o modo escuro', 'Discard': 'Descartar', 'Preview': 'Ver prévia', 'Save': 'Salvar',
+  'Sections': 'Seções', 'Panel language': 'Idioma do painel', 'unsaved changes': 'alterações não salvas',
+  'Details and profile': 'Dados e perfil', 'Links': 'Links', 'Experience': 'Experiência', 'Skills': 'Competências',
+  'Certifications': 'Certificações', 'Education': 'Formação', 'Languages': 'Idiomas',
+  'Add link': 'Adicionar link', 'Add job': 'Adicionar emprego', 'Add group': 'Adicionar grupo',
+  'Add certification': 'Adicionar certificação', 'Add course': 'Adicionar curso', 'Add language': 'Adicionar idioma',
+  'The icon comes from the address: LinkedIn, GitHub, GitLab, YouTube and Instagram have their own; others show their name.':
+    'O ícone vem do endereço: LinkedIn, GitHub, GitLab, YouTube e Instagram têm o seu; os demais aparecem com o nome.',
+  'Name': 'Nome', 'Email': 'E-mail', 'Phone': 'Telefone', 'Updated on (YYYY-MM-DD; empty means today)': 'Atualizado em (AAAA-MM-DD; vazio usa hoje)',
+  'Publish the phone number (button on the page and in the PDFs)': 'Publicar o telefone (botão na página e nos PDFs)',
+  'Headline': 'Título', 'City and country': 'Cidade e país', 'Profile': 'Perfil', 'Address (https)': 'Endereço (https)',
+  'Company': 'Empresa', 'Start (YYYY or YYYY-MM)': 'Início (AAAA ou AAAA-MM)', 'End (date, or "current")': 'Fim (data, ou "current" para o atual)',
+  'Technologies, one per line': 'Tecnologias, uma por linha', 'Role': 'Cargo', 'Location': 'Local',
+  'Responsibilities, one per line': 'Atividades, uma por linha', 'Group': 'Grupo', 'Items, one per line': 'Itens, um por linha',
+  'Issuer (optional)': 'Emissor (opcional)', 'Date (optional)': 'Data (opcional)', 'Institution': 'Instituição',
+  'Start': 'Início', 'End': 'Fim', 'Course': 'Curso', 'Language': 'Idioma', 'Level': 'Nível', 'Native': 'Nativo', 'Choose': 'Escolha',
+  'Remove': 'Remover', 'Move up': 'Subir', 'Move down': 'Descer', '(new)': '(novo)',
+  'Remove "{name}" in all three languages? It only applies after saving.': 'Remover "{name}" nos três idiomas? Só vale depois de salvar.',
+  'Discard unsaved changes?': 'Descartar o que não foi salvo?',
+  'Saved on this computer. The published site does not change.': 'Salvo neste computador. O site publicado não muda.',
+  'Check the translation:': 'Rever a tradução:', 'The preview shows what has been saved. ': 'A prévia mostra o que já foi salvo. ',
+  'Preview ready (without PDFs). ': 'Prévia pronta (sem os PDFs). ', 'Open the preview': 'Abrir a prévia',
+};
+// server messages: replaced by parts; what is not here stays as it came
+const MESSAGES = [
+  [/invalid content in (.*?):/g, 'conteúdo inválido em $1:'],
+  [/at least one job is required/g, 'obrigatório ao menos um emprego'],
+  [/required \(a date or "current"\)/g, 'obrigatório (data ou "current")'],
+  [/: required/g, ': obrigatório'], [/use YYYY-MM-DD/g, 'use AAAA-MM-DD'], [/use YYYY or YYYY-MM/g, 'use AAAA ou AAAA-MM'],
+  [/end is before start/g, 'fim antes do início'], [/repeated id/g, 'id repetido'], [/invalid address/g, 'endereço inválido'],
+  [/use an https address/g, 'use um endereço https'],
+  [/use at least 9 digits, with \+, spaces, parentheses or hyphens/g, 'use ao menos 9 dígitos, com +, espaços, parênteses ou hífens'],
+  [/jobs out of order: (.*) ended after (.*) and must come first \(most recent first\)/g, 'empregos fora de ordem: $1 terminou depois de $2 e tem de vir antes (o mais recente primeiro)'],
+  [/the content changed since it was opened \(another save\): reload before saving/g, 'o conteúdo mudou desde que foi aberto (outra gravação): recarregue antes de salvar'],
+  [/reload the editor page/g, 'recarregue a página do editor'], [/your session ended: sign in again in another tab and save once more/g, 'sua sessão acabou: entre de novo em outra aba e salve outra vez'], [/invalid request/g, 'pedido inválido'],
+  [/a publication is already in progress/g, 'já há uma publicação em andamento'],
+  [/: English changed and (\w+) did not/g, ': o inglês mudou e $1 não'],
+  [/^level of /g, 'nível de '], [/^skill group /g, 'competência '], [/^certification /g, 'certificação '],
+  [/^education /g, 'formação '], [/^language /g, 'idioma '], [/^title:/g, 'título:'], [/^location:/g, 'local:'], [/^profile:/g, 'perfil:'],
+  [/\(role\)/g, '(cargo)'], [/\(items\)/g, '(itens)'], [/\(location\)/g, '(local)'],
+];
+let lang = 'en';
+try { lang = localStorage.getItem('lang') === 'pt' ? 'pt' : 'en'; } catch (e) { /* no storage */ }
+const t = (text) => (lang === 'pt' && PT[text]) || text;
+const fromServer = (text) => lang === 'pt' ? MESSAGES.reduce((r, [from, to]) => r.replace(from, to), text) : text;
+
+// elements are built node by node, never from HTML text: content does not become markup
+function el(tag, attributes, ...children) {
+  const e = document.createElement(tag);
+  Object.assign(e, attributes);
+  e.append(...children.filter((c) => c !== null && c !== undefined));
+  return e;
+}
+function mark(yes) {
+  dirty = yes;
+  $('save').disabled = !yes;
+  $('state').textContent = yes ? t('unsaved changes') : '';
+}
+function notify(text, failure) {
+  $('notice').textContent = text || '';
+  $('notice').className = failure ? 'error' : '';
+  if (text) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// field binds an input to obj[key]; in a list, each line is an item
+function field(label, obj, key, options = {}) {
+  const list = options.lines;
+  const e = el(options.lines || options.long ? 'textarea' : 'input', {});
+  e.value = list ? (obj[key] || []).join('\n') : (obj[key] || '');
+  e.addEventListener('input', () => {
+    obj[key] = list ? e.value.split('\n').map((x) => x.trim()).filter(Boolean) : e.value;
+    mark(true);
+  });
+  return el('label', {}, t(label), e);
+}
+function translated(label, block, key, options) {
+  block[key] = block[key] || {};
+  return el('div', { className: 'translations' }, ...codes.map((c) => field(t(label) + ' · ' + NAMES[c], block[key], c, options)));
+}
+const blank = () => Object.fromEntries(codes.map((c) => [c, '']));
+const blankLists = () => Object.fromEntries(codes.map((c) => [c, []]));
+
+const SECTIONS = [
+  { key: 'links', title: 'Links', one: 'link', label: (x) => x.name,
+    create: () => ({ id: '', name: '', url: 'https://' }),
+    help: 'The icon comes from the address: LinkedIn, GitHub, GitLab, YouTube and Instagram have their own; others show their name.',
+    body: (x) => [el('div', { className: 'fields' }, field('Name', x, 'name'), field('Address (https)', x, 'url'))] },
+  { key: 'experience', title: 'Experience', one: 'job', atTop: true, label: (x) => x.company,
+    create: () => ({ id: '', company: '', start: '', end: 'current', technologies: [], role: blank(), location: blank(), items: blankLists() }),
+    body: (x) => [
+      el('div', { className: 'fields' }, field('Company', x, 'company'), field('Start (YYYY or YYYY-MM)', x, 'start'),
+        field('End (date, or "current")', x, 'end'), field('Technologies, one per line', x, 'technologies', { lines: true })),
+      translated('Role', x, 'role'), translated('Location', x, 'location'),
+      translated('Responsibilities, one per line', x, 'items', { lines: true })] },
+  { key: 'skills', title: 'Skills', one: 'group', label: (x) => x.name.en,
+    create: () => ({ id: '', name: blank(), items: blankLists() }),
+    body: (x) => [translated('Group', x, 'name'), translated('Items, one per line', x, 'items', { lines: true })] },
+  { key: 'certifications', title: 'Certifications', one: 'certification', label: (x) => x.name.en,
+    create: () => ({ id: '', issuer: '', date: '', name: blank() }),
+    body: (x) => [el('div', { className: 'fields' }, field('Issuer (optional)', x, 'issuer'), field('Date (optional)', x, 'date')),
+      translated('Name', x, 'name')] },
+  { key: 'education', title: 'Education', one: 'course', label: (x) => x.course.en,
+    create: () => ({ id: '', institution: '', start: '', end: '', course: blank() }),
+    body: (x) => [el('div', { className: 'fields' }, field('Institution', x, 'institution'), field('Start', x, 'start'), field('End', x, 'end')),
+      translated('Course', x, 'course')] },
+  { key: 'languages', title: 'Languages', one: 'language', label: (x) => x.name.en,
+    create: () => ({ id: '', name: blank(), level: blank() }),
+    body: (x) => [translated('Language', x, 'name'), el('div', { className: 'fields' }, levelField(x))] },
+];
+
+// the level is chosen from a list and holds in all three languages
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'Native'];
+const NATIVE = { en: 'Native', pt: 'Nativo', es: 'Nativo' };
+function levelField(x) {
+  x.level = x.level || {};
+  const current = x.level.en || '';
+  const e = el('select', {}, el('option', { value: '', textContent: t('Choose') }),
+    ...[...new Set([...LEVELS, current])].filter(Boolean).map((n) => el('option', { value: n, textContent: t(n) })));
+  e.value = current;
+  e.addEventListener('change', () => {
+    for (const c of codes) x.level[c] = e.value === 'Native' ? NATIVE[c] || e.value : e.value;
+    mark(true);
+  });
+  return el('label', {}, t('Level'), e);
+}
+
+function button(text, action, className, label) {
+  const b = el('button', { type: 'button', textContent: text, className: className || '' });
+  if (label) b.setAttribute('aria-label', label);
+  b.addEventListener('click', action);
+  return b;
+}
+
+function section(s) {
+  const list = doc[s.key] = doc[s.key] || [];
+  const box = el('section', { id: s.key }, el('h2', { textContent: t(s.title) }),
+    s.help ? el('p', { textContent: t(s.help) }) : null);
+  const redraw = () => { mark(true); box.replaceWith(section(s)); };
+  const move = (i, to) => { list.splice(to, 0, list.splice(i, 1)[0]); redraw(); };
+  list.forEach((x, i) => {
+    const title = s.label(x) || t('(new)');
+    const up = button('↑', () => move(i, i - 1), '', t('Move up') + ' ' + title);
+    const down = button('↓', () => move(i, i + 1), '', t('Move down') + ' ' + title);
+    up.disabled = i === 0;
+    down.disabled = i === list.length - 1;
+    const remove = button(t('Remove'), () => {
+      const question = t('Remove "{name}" in all three languages? It only applies after saving.').replace('{name}', () => title);
+      if (window.confirm(question)) { list.splice(i, 1); redraw(); }
+    }, 'remove');
+    box.append(el('div', { className: 'block' },
+      el('div', { className: 'bar' }, el('strong', { textContent: title }), up, down, remove), ...s.body(x)));
+  });
+  const add = button(t('Add ' + s.one), () => {
+    if (s.atTop) list.unshift(s.create()); else list.push(s.create());
+    redraw();
+  });
+  if (s.atTop) box.querySelector('h2').after(el('p', {}, add)); else box.append(add);
+  return box;
+}
+
+function draw() {
+  const publishPhone = el('input', { type: 'checkbox', checked: !!doc.phone.publish });
+  publishPhone.addEventListener('change', () => { doc.phone.publish = publishPhone.checked; mark(true); });
+  const general = el('section', { id: 'general' }, el('h2', { textContent: t('Details and profile') }),
+    el('div', { className: 'block' },
+      el('div', { className: 'fields' }, field('Name', doc, 'name'), field('Email', doc, 'email'),
+        field('Phone', doc.phone, 'number'), field('Updated on (YYYY-MM-DD; empty means today)', doc, 'updated')),
+      el('label', {}, publishPhone, t('Publish the phone number (button on the page and in the PDFs)')),
+      translated('Headline', doc, 'title'), translated('City and country', doc, 'location'),
+      translated('Profile', doc, 'profile', { long: true })));
+  $('screen').replaceChildren(general, ...SECTIONS.map(section));
+  $('index').replaceChildren(...[{ key: 'general', title: 'Details and profile' }, ...SECTIONS]
+    .map((s) => el('a', { href: '#' + s.key, textContent: t(s.title) })));
+  mark(false);
+}
+
+async function send(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'X-Token': TOKEN }, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error(fromServer(text.trim())); }
+  if (!r.ok) throw new Error(fromServer(data.error));
+  return data;
+}
+// server only: what changed, publishing and going back
+let onServer = false, publication = null, timer = null;
+function drawPublication() {
+  $('publication').hidden = !onServer || !publication;
+  if ($('publication').hidden) return;
+  const p = publication, s = p.status;
+  $('publication-title').textContent = t('Publishing');
+  $('publish').textContent = t('Publish');
+  $('history-title').textContent = t('History');
+  const situation = s.state === 'never' ? t('never published') : t(s.state);
+  $('publication-status').textContent = [situation, fromServer(s.error || ''), fromServer(s.warning || ''), p.changes.length
+    ? t('Changes compared with what is online:') : t('Nothing to publish: what is saved is what is online.')]
+    .filter(Boolean).join('\n');
+  $('changes').replaceChildren(...p.changes.slice(0, 100).map((c) => el('li', {},
+    el('strong', { textContent: c.where }), ': ', el('del', { textContent: c.before }), ' → ', el('ins', { textContent: c.after }))));
+  // publishing also works with no content change: the program may have changed
+  $('publish').disabled = s.state === 'queued' || s.state === 'building';
+  $('history').replaceChildren(...p.history.map((h) => el('li', {},
+    new Date(h.when).toLocaleString(lang === 'en' ? 'en-GB' : 'pt-BR') + ' · ' + t(h.author === 'claude' ? 'by Claude' : 'on the screen') + ' ',
+    button(t('Restore'), () => restore(h.name)))));
+}
+async function checkPublication() {
+  clearTimeout(timer);
+  if (!onServer) return;
+  try {
+    publication = await send('GET', 'api/publication');
+    drawPublication();
+    if (['queued', 'building'].includes(publication.status.state)) timer = setTimeout(checkPublication, 4000);
+  } catch (e) { failed(e); }
+}
+async function restore(entry) {
+  if (dirty) return notify(t('Save or discard before restoring.'), true);
+  if (!window.confirm(t('Restore this version? The current one goes to the history. Nothing is published.'))) return;
+  try { await send('POST', 'api/restore', { name: entry }); receive(await send('GET', 'api/document')); } catch (e) { failed(e); }
+}
+$('publish').addEventListener('click', async () => {
+  if (dirty) return notify(t('Save before publishing.'), true);
+  if (!window.confirm(t('Publish what is saved?'))) return;
+  $('publish').disabled = true;
+  // the version is that of the changes in sight: if it changed since, it is refused
+  try { await send('POST', 'api/publish', { version: publication.version }); } catch (e) { failed(e); }
+  checkPublication();
+});
+function receive(d) {
+  ({ document: doc, codes, version } = d);
+  onServer = !!d.server;
+  draw();
+  checkPublication();
+}
+const failed = (e) => notify(e.message, true);
+
+$('save').addEventListener('click', async () => {
+  $('save').disabled = true;
+  $('screen').inert = true; // what was typed now would be replaced on the way back
+  try {
+    const d = await send('PUT', 'api/document', { version, document: doc });
+    const y = window.scrollY;
+    receive(d);
+    notify(t(onServer ? 'Saved. The site only changes when you publish.' : 'Saved on this computer. The published site does not change.') +
+      (d.warnings && d.warnings.length ? '\n' + t('Check the translation:') + '\n- ' + d.warnings.map(fromServer).join('\n- ') : ''));
+    if (!d.warnings) window.scrollTo(0, y);
+  } catch (e) { failed(e); $('save').disabled = false; }
+  finally { $('screen').inert = false; }
+});
+$('discard').addEventListener('click', async () => {
+  if (dirty && !window.confirm(t('Discard unsaved changes?'))) return;
+  try { receive(await send('GET', 'api/document')); notify(''); } catch (e) { failed(e); }
+});
+$('preview').addEventListener('click', async () => {
+  try {
+    const { url } = await send('POST', 'api/preview');
+    notify(t(dirty ? 'The preview shows what has been saved. ' : 'Preview ready (without PDFs). '));
+    $('notice').append(el('a', { href: url, target: '_blank', rel: 'noopener', textContent: t('Open the preview') }));
+  } catch (e) { failed(e); }
+});
+// the header is fixed: an anchor stops right below it, at any width
+new ResizeObserver(() => {
+  document.documentElement.style.scrollPaddingTop = document.querySelector('header').offsetHeight + 'px';
+}).observe(document.querySelector('header'));
+window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+try {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+} catch (e) { /* the system one holds */ }
+const currentTheme = () => document.documentElement.dataset.theme || (systemDark.matches ? 'dark' : 'light');
+function labelTheme() {
+  const text = t(currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  $('theme').title = text;
+  $('theme').setAttribute('aria-label', text);
+}
+$('theme').addEventListener('click', () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch (e) { /* this tab only */ }
+  labelTheme();
+});
+systemDark.addEventListener('change', labelTheme);
+// the fixed texts of the page; what is built later is born in the right language
+function translatePage() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
+  document.title = t('Résumé editor');
+  document.querySelector('h1').textContent = t('Résumé editor');
+  for (const [id, text] of [['discard', 'Discard'], ['preview', 'Preview'], ['save', 'Save'], ['logout', 'Sign out']]) $(id).textContent = t(text);
+  $('index').setAttribute('aria-label', t('Sections'));
+  labelTheme();
+  $('languages').setAttribute('aria-label', t('Panel language'));
+  for (const b of $('languages').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+}
+for (const b of $('languages').children) {
+  b.addEventListener('click', () => {
+    lang = b.dataset.lang;
+    try { localStorage.setItem('lang', lang); } catch (e) { /* this tab only */ }
+    translatePage();
+    notify('');
+    drawPublication();
+    if (!doc) return;
+    const pending = dirty, y = window.scrollY;
+    draw(); // what was typed is in doc and goes back to the fields
+    mark(pending);
+    window.scrollTo(0, y);
+  });
+}
+translatePage();
+send('GET', 'api/document').then(receive, failed);
+</script>
+</body>
+</html>

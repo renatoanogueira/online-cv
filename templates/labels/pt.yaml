@@ -1,0 +1,45 @@
+# Textos da interface em português. Fazem parte do programa, não do currículo.
+profile: Perfil
+skills: Competências
+experience: Experiência
+certifications: Certificações
+education: Formação
+languages: Idiomas
+current: Atual
+contact: Contato
+updated: Atualizado em
+period: Período
+issued: Emissão
+timeline: Linha do tempo
+enable_light: Ativar modo claro
+enable_dark: Ativar modo escuro
+show_phone: Mostrar telefone
+sections: Seções
+request_update: "Pedir atualização"
+request_explain: "Informe o seu nome e e-mail para pedir uma versão atualizada do currículo."
+request_data_notice: "O nome e o e-mail são enviados por mensagem ao autor deste currículo e usados só para responder ao pedido. Para pedir que sejam apagados, escreva para o e-mail indicado no currículo."
+request_email: "Seu e-mail"
+request_send: "Enviar pedido"
+close: "Fechar"
+request_name: "Seu nome"
+request_failed: "Não foi possível enviar agora. Tente mais tarde."
+request_sent: "Pedido enviado. Obrigado."
+download_pdf: "Baixar PDF"
+pdf_format: "Formato"
+pdf_visual: "Visual"
+pdf_ats: "Para sistemas de recrutamento (ATS)"
+pdf_include: "O que incluir"
+pdf_years: "Últimos anos"
+pdf_jobs: "Últimos empregos"
+pdf_full: "Currículo completo"
+pdf_download: "Baixar"
+share: "Compartilhar"
+copy_link: "Copiar link"
+link_copied: "Link copiado."
+copy_failed: "Não deu para copiar. Copie o endereço da barra do navegador."
+months: [jan., fev., mar., abr., mai., jun., jul., ago., set., out., nov., dez.]
+email: "E-mail"
+language: "Idioma"
+file_last: "ultimos"
+file_years: "anos"
+file_jobs: "empregos"

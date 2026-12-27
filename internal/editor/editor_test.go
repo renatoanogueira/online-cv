@@ -13,24 +13,24 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/renatoanogueira/online-cv/internal/conteudo"
+	"github.com/renatoanogueira/online-cv/internal/content"
 )
 
-// pasta copia o exemplo fictício e acrescenta um segundo idioma.
-func pasta(t *testing.T) string {
+// folder copies the fictitious example and adds a second language.
+func folder(t *testing.T) string {
 	t.Helper()
 	d := t.TempDir()
-	for _, nome := range []string{"comum.yaml", "pt.yaml"} {
-		dados, err := os.ReadFile(filepath.Join("..", "conteudo", "testdata", nome))
+	for _, name := range []string{"common.yaml", "en.yaml"} {
+		data, err := os.ReadFile(filepath.Join("..", "content", "testdata", name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		destinos := []string{nome}
-		if nome == "pt.yaml" {
-			destinos = append(destinos, "en.yaml")
+		targets := []string{name}
+		if name == "en.yaml" {
+			targets = append(targets, "pt.yaml")
 		}
-		for _, destino := range destinos {
-			if err := os.WriteFile(filepath.Join(d, destino), dados, 0o644); err != nil {
+		for _, target := range targets {
+			if err := os.WriteFile(filepath.Join(d, target), data, 0o644); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -38,136 +38,136 @@ func pasta(t *testing.T) string {
 	return d
 }
 
-func ler(t *testing.T, de string) Documento {
+func read(t *testing.T, dir string) Document {
 	t.Helper()
-	d, _, err := Ler(de)
+	d, _, err := Read(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return d
 }
 
-func versao(t *testing.T, de string) string {
+func version(t *testing.T, dir string) string {
 	t.Helper()
-	v, err := Versao(de)
+	v, err := Version(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return v
 }
 
-func ambos(valor string) Texto  { return Texto{"pt": valor, "en": valor} }
-func linhas(v ...string) Linhas { return Linhas{"pt": v, "en": v} }
+func both(value string) Text  { return Text{"en": value, "pt": value} }
+func lines(v ...string) Lines { return Lines{"en": v, "pt": v} }
 
-func TestSalvarSemMudarNaoEscreve(t *testing.T) {
-	de := pasta(t)
-	antes := versao(t, de)
-	if _, err := Salvar(de, ler(t, de), antes); err != nil {
+func TestSaveWithoutChangeWritesNothing(t *testing.T) {
+	dir := folder(t)
+	before := version(t, dir)
+	if _, err := Save(dir, read(t, dir), before); err != nil {
 		t.Fatal(err)
 	}
-	if versao(t, de) != antes {
-		t.Error("regravou sem mudança")
+	if version(t, dir) != before {
+		t.Error("written again with no change")
 	}
 }
 
-// A primeira gravação não perde nem troca nada do documento.
-func TestIdaEVolta(t *testing.T) {
-	de := pasta(t)
-	d := ler(t, de)
-	d.Nome = "Outra Pessoa"
-	if _, err := Salvar(de, d, ""); err != nil {
+// The first save neither loses nor swaps anything of the document.
+func TestRoundTrip(t *testing.T) {
+	dir := folder(t)
+	d := read(t, dir)
+	d.Name = "Another Person"
+	if _, err := Save(dir, d, ""); err != nil {
 		t.Fatal(err)
 	}
-	volta := ler(t, de)
-	d.Atualizado = volta.Atualizado
+	back := read(t, dir)
+	d.Updated = back.Updated
 	a, _ := json.Marshal(d)
-	b, _ := json.Marshal(volta)
+	b, _ := json.Marshal(back)
 	if !bytes.Equal(a, b) {
-		t.Errorf("mudou na volta:\n%s\n%s", a, b)
+		t.Errorf("changed on the way back:\n%s\n%s", a, b)
 	}
 }
 
-func TestAdicionarAlterarReordenarRemover(t *testing.T) {
-	de := pasta(t)
-	d := ler(t, de)
-	d.Links = append(d.Links, conteudo.Link{Nome: "Blog Novo", URL: "https://example.com/blog"})
-	d.Competencias = append(d.Competencias, Competencia{Nome: ambos("Grupo Novo"), Itens: linhas("Um", " ", "Dois")})
-	d.Experiencias = append([]Experiencia{{Empresa: "Empresa Nova", Inicio: "2020", Fim: "atual", Cargo: ambos("Cargo"), Local: ambos(""), Itens: linhas("Fez algo")}}, d.Experiencias...)
-	d.Certificacoes = append(d.Certificacoes, Certificacao{Nome: ambos("Selo Novo")})
-	d.Formacao = append(d.Formacao, Formacao{Instituicao: "Escola Nova", Inicio: "2000", Curso: ambos("Curso Novo")})
-	d.Idiomas = append(d.Idiomas, Idioma{Nome: ambos("Italiano"), Nivel: ambos("A1")})
-	d.Perfil = Texto{"pt": "Perfil mudado.", "en": d.Perfil["en"]}
-	avisos, err := Salvar(de, d, versao(t, de))
+func TestAddChangeReorderRemove(t *testing.T) {
+	dir := folder(t)
+	d := read(t, dir)
+	d.Links = append(d.Links, content.Link{Name: "New Blog", URL: "https://example.com/blog"})
+	d.Skills = append(d.Skills, Skill{Name: both("New Group"), Items: lines("One", " ", "Two")})
+	d.Experience = append([]Job{{Company: "New Company", Start: "2020", End: "current", Role: both("Role"), Location: both(""), Items: lines("Did something")}}, d.Experience...)
+	d.Certifications = append(d.Certifications, Certification{Name: both("New Badge")})
+	d.Education = append(d.Education, Education{Institution: "New School", Start: "2000", Course: both("New Course")})
+	d.Languages = append(d.Languages, Language{Name: both("Italian"), Level: both("A1")})
+	d.Profile = Text{"en": "Changed profile.", "pt": d.Profile["pt"]}
+	warnings, err := Save(dir, d, version(t, dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(avisos, []string{"perfil: o português mudou e o EN não"}) {
-		t.Errorf("avisos: %q", avisos)
+	if !reflect.DeepEqual(warnings, []string{"profile: English changed and PT did not"}) {
+		t.Errorf("warnings: %q", warnings)
 	}
-	d = ler(t, de)
-	if d.Experiencias[0].ID != "empresa-nova" || d.Links[len(d.Links)-1].ID != "blog-novo" {
-		t.Errorf("ids: %q %q", d.Experiencias[0].ID, d.Links[len(d.Links)-1].ID)
+	d = read(t, dir)
+	if d.Experience[0].ID != "new-company" || d.Links[len(d.Links)-1].ID != "new-blog" {
+		t.Errorf("ids: %q %q", d.Experience[0].ID, d.Links[len(d.Links)-1].ID)
 	}
-	if got := d.Competencias[len(d.Competencias)-1].Itens["pt"]; len(got) != 2 {
-		t.Errorf("linha vazia ficou: %q", got)
+	if got := d.Skills[len(d.Skills)-1].Items["en"]; len(got) != 2 {
+		t.Errorf("an empty line stayed: %q", got)
 	}
-	ultimo := d.Competencias[len(d.Competencias)-1].ID
-	d.Competencias[0], d.Competencias[len(d.Competencias)-1] = d.Competencias[len(d.Competencias)-1], d.Competencias[0]
-	d.Links, d.Certificacoes, d.Formacao, d.Idiomas = d.Links[:len(d.Links)-1], d.Certificacoes[:len(d.Certificacoes)-1], nil, nil
-	d.Experiencias = d.Experiencias[1:]
-	if _, err := Salvar(de, d, versao(t, de)); err != nil {
+	last := d.Skills[len(d.Skills)-1].ID
+	d.Skills[0], d.Skills[len(d.Skills)-1] = d.Skills[len(d.Skills)-1], d.Skills[0]
+	d.Links, d.Certifications, d.Education, d.Languages = d.Links[:len(d.Links)-1], d.Certifications[:len(d.Certifications)-1], nil, nil
+	d.Experience = d.Experience[1:]
+	if _, err := Save(dir, d, version(t, dir)); err != nil {
 		t.Fatal(err)
 	}
-	d = ler(t, de)
-	if d.Competencias[0].ID != ultimo || len(d.Formacao) != 0 || d.Experiencias[0].ID == "empresa-nova" {
-		t.Errorf("reordenar ou remover falhou: %+v", d.Competencias[0])
+	d = read(t, dir)
+	if d.Skills[0].ID != last || len(d.Education) != 0 || d.Experience[0].ID == "new-company" {
+		t.Errorf("reorder or remove failed: %+v", d.Skills[0])
 	}
 }
 
-// Documento reprovado não toca nos arquivos.
-func TestErroNaoGrava(t *testing.T) {
-	de := pasta(t)
-	antes := versao(t, de)
-	for nome, estragar := range map[string]func(*Documento){
-		"nome vazio":        func(d *Documento) { d.Nome = "" },
-		"data errada":       func(d *Documento) { d.Experiencias[0].Inicio = "ontem" },
-		"linha só no pt":    func(d *Documento) { d.Experiencias[0].Itens["pt"] = append(d.Experiencias[0].Itens["pt"], "Extra") },
-		"fora de ordem":     func(d *Documento) { d.Experiencias[0], d.Experiencias[1] = d.Experiencias[1], d.Experiencias[0] },
-		"telefone no texto": func(d *Documento) { d.Perfil = ambos("Ligue 912 345 678") },
-		"link sem https":    func(d *Documento) { d.Links[0].URL = "javascript:alert(1)" },
+// A rejected document does not touch the files.
+func TestErrorWritesNothing(t *testing.T) {
+	dir := folder(t)
+	before := version(t, dir)
+	for name, spoil := range map[string]func(*Document){
+		"empty name":         func(d *Document) { d.Name = "" },
+		"wrong date":         func(d *Document) { d.Experience[0].Start = "yesterday" },
+		"line only in en":    func(d *Document) { d.Experience[0].Items["en"] = append(d.Experience[0].Items["en"], "Extra") },
+		"out of order":       func(d *Document) { d.Experience[0], d.Experience[1] = d.Experience[1], d.Experience[0] },
+		"phone in the text":  func(d *Document) { d.Profile = both("Call 912 345 678") },
+		"link without https": func(d *Document) { d.Links[0].URL = "javascript:alert(1)" },
 	} {
-		d := ler(t, de)
-		estragar(&d)
-		if _, err := Salvar(de, d, antes); err == nil {
-			t.Errorf("%s: gravou", nome)
+		d := read(t, dir)
+		spoil(&d)
+		if _, err := Save(dir, d, before); err == nil {
+			t.Errorf("%s: written", name)
 		}
-		if versao(t, de) != antes {
-			t.Fatalf("%s: os arquivos mudaram", nome)
+		if version(t, dir) != before {
+			t.Fatalf("%s: the files changed", name)
 		}
 	}
 }
 
-func TestVersaoVelhaERecusada(t *testing.T) {
-	de := pasta(t)
-	velha, d := versao(t, de), ler(t, de)
-	d.Nome = "Primeira"
-	if _, err := Salvar(de, d, velha); err != nil {
+func TestOldVersionIsRefused(t *testing.T) {
+	dir := folder(t)
+	old, d := version(t, dir), read(t, dir)
+	d.Name = "First"
+	if _, err := Save(dir, d, old); err != nil {
 		t.Fatal(err)
 	}
-	d.Nome = "Segunda"
-	if _, err := Salvar(de, d, velha); !errors.Is(err, ErrMudou) {
-		t.Errorf("aceitou versão velha: %v", err)
+	d.Name = "Second"
+	if _, err := Save(dir, d, old); !errors.Is(err, ErrChanged) {
+		t.Errorf("accepted an old version: %v", err)
 	}
 }
 
-func TestServidorSoAtendeATela(t *testing.T) {
-	de := pasta(t)
-	s := novoServidor(de, filepath.Join(t.TempDir(), "dist"), 8766)
-	pedir := func(metodo, caminho, host, origem, token string, corpo []byte) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(metodo, caminho, bytes.NewReader(corpo))
+func TestServerOnlyServesItsScreen(t *testing.T) {
+	dir := folder(t)
+	s := newServer(dir, filepath.Join(t.TempDir(), "dist"), 8766)
+	do := func(method, path, host, origin, token string, body []byte) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, bytes.NewReader(body))
 		r.Host = host
-		if origem != "" {
-			r.Header.Set("Origin", origem)
+		if origin != "" {
+			r.Header.Set("Origin", origin)
 		}
 		r.Header.Set("X-Token", token)
 		w := httptest.NewRecorder()
@@ -175,112 +175,112 @@ func TestServidorSoAtendeATela(t *testing.T) {
 		return w
 	}
 	const h = "127.0.0.1:8766"
-	for nome, w := range map[string]*httptest.ResponseRecorder{
-		"outro host":   pedir("GET", "/", "atacante.example:8766", "", "", nil),
-		"outra origem": pedir("GET", "/api/documento", h, "https://atacante.example", s.token, nil),
-		"sem token":    pedir("GET", "/api/documento", h, "", "", nil),
-		"token errado": pedir("PUT", "/api/documento", h, "", "x", []byte("{}")),
+	for name, w := range map[string]*httptest.ResponseRecorder{
+		"other host":   do("GET", "/", "attacker.example:8766", "", "", nil),
+		"other origin": do("GET", "/api/document", h, "https://attacker.example", s.token, nil),
+		"no token":     do("GET", "/api/document", h, "", "", nil),
+		"wrong token":  do("PUT", "/api/document", h, "", "x", []byte("{}")),
 	} {
 		if w.Code != http.StatusForbidden {
-			t.Errorf("%s: %d", nome, w.Code)
+			t.Errorf("%s: %d", name, w.Code)
 		}
 	}
-	if w := pedir("GET", "/", h, "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), s.token) {
-		t.Error("a tela não veio com o token")
+	if w := do("GET", "/", h, "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), s.token) {
+		t.Error("the screen came without the token")
 	}
-	w := pedir("GET", "/api/documento", h, "http://"+h, s.token, nil)
-	var p pedido
+	w := do("GET", "/api/document", h, "http://"+h, s.token, nil)
+	var p saveRequest
 	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil || w.Code != 200 {
 		t.Fatal(w.Code, err)
 	}
-	p.Documento.Nome = "Pela Tela"
-	corpo, _ := json.Marshal(p)
-	if w := pedir("PUT", "/api/documento", h, "http://"+h, s.token, corpo); w.Code != 200 {
+	p.Document.Name = "From The Screen"
+	body, _ := json.Marshal(p)
+	if w := do("PUT", "/api/document", h, "http://"+h, s.token, body); w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}
-	if ler(t, de).Nome != "Pela Tela" {
-		t.Error("não gravou")
+	if read(t, dir).Name != "From The Screen" {
+		t.Error("not written")
 	}
-	if w := pedir("PUT", "/api/documento", h, "", s.token, corpo); w.Code != http.StatusConflict {
-		t.Error("versão velha:", w.Code)
+	if w := do("PUT", "/api/document", h, "", s.token, body); w.Code != http.StatusConflict {
+		t.Error("old version:", w.Code)
 	}
-	if w := pedir("PUT", "/api/documento", h, "", s.token, bytes.Repeat([]byte("a"), limite+10)); w.Code != http.StatusBadRequest {
-		t.Error("corpo grande:", w.Code)
+	if w := do("PUT", "/api/document", h, "", s.token, bytes.Repeat([]byte("a"), limit+10)); w.Code != http.StatusBadRequest {
+		t.Error("large body:", w.Code)
 	}
-	if w := pedir("POST", "/api/previa", h, "", s.token, nil); w.Code != 200 {
+	if w := do("POST", "/api/preview", h, "", s.token, nil); w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}
-	if w := pedir("GET", "/previa/", h, "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "Pela Tela") {
-		t.Error("a prévia não mostra o que foi salvo:", w.Code)
+	if w := do("GET", "/preview/", h, "", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "From The Screen") {
+		t.Error("the preview does not show what was saved:", w.Code)
 	}
 }
 
 func TestMCP(t *testing.T) {
-	de := pasta(t)
-	chamada := func(nome, args string) string {
-		return `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"` + nome + `","arguments":` + args + `}}`
+	dir := folder(t)
+	request := func(name, args string) string {
+		return `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"` + name + `","arguments":` + args + `}}`
 	}
-	entrada := strings.Join([]string{
+	input := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`,
 		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
-		chamada("ler_curriculo", `{}`),
-		chamada("gravar_bloco", `{"secao":"experiencias","bloco":{"empresa":"Do Claude","inicio":"2012","fim":"2012","cargo":{"pt":"C","en":"C"},"itens":{"pt":["x"],"en":["x"]}}}`),
-		chamada("gravar_campos", `{"campos":{"titulo":{"en":"New title"}}}`),
-		chamada("mover_bloco", `{"secao":"competencias","id":"nao-existe","posicao":1}`),
-		chamada("gravar_bloco", `{"secao":"experiencias","bloco":{"empreza":"errado"}}`),
-		chamada("remover_bloco", `{"secao":"experiencias","id":"do-claude"}`),
+		request("read_resume", `{}`),
+		request("save_block", `{"section":"experience","block":{"company":"From Claude","start":"2012","end":"2012","role":{"en":"R","pt":"R"},"items":{"en":["x"],"pt":["x"]}}}`),
+		request("save_fields", `{"fields":{"title":{"pt":"Novo título"}}}`),
+		request("move_block", `{"section":"skills","id":"does-not-exist","position":1}`),
+		request("save_block", `{"section":"experience","block":{"compny":"wrong"}}`),
+		request("remove_block", `{"section":"experience","id":"from-claude"}`),
 	}, "\n")
-	var saida bytes.Buffer
-	if err := MCP(de, strings.NewReader(entrada), &saida); err != nil {
+	var output bytes.Buffer
+	if err := MCP(dir, strings.NewReader(input), &output); err != nil {
 		t.Fatal(err)
 	}
-	respostas := strings.Split(strings.TrimSpace(saida.String()), "\n")
-	if len(respostas) != 8 {
-		t.Fatalf("%d respostas:\n%s", len(respostas), saida.String())
+	answers := strings.Split(strings.TrimSpace(output.String()), "\n")
+	if len(answers) != 8 {
+		t.Fatalf("%d answers:\n%s", len(answers), output.String())
 	}
-	if strings.Contains(respostas[2], "000 000") {
-		t.Error("o telefone foi para a conversa")
+	if strings.Contains(answers[2], "000 000") {
+		t.Error("the phone number went into the conversation")
 	}
-	for i, erro := range map[int]bool{3: false, 4: false, 5: true, 6: true, 7: false} {
-		if strings.Contains(respostas[i], `"isError":true`) != erro {
-			t.Errorf("resposta %d: %s", i, respostas[i])
+	for i, failed := range map[int]bool{3: false, 4: false, 5: true, 6: true, 7: false} {
+		if strings.Contains(answers[i], `"isError":true`) != failed {
+			t.Errorf("answer %d: %s", i, answers[i])
 		}
 	}
-	d := ler(t, de)
-	if d.Titulo["en"] != "New title" || d.Titulo["pt"] == "New title" || d.Telefone.Numero == "" {
-		t.Errorf("campos: %+v", d.Titulo)
+	d := read(t, dir)
+	if d.Title["pt"] != "Novo título" || d.Title["en"] == "Novo título" || d.Phone.Number == "" {
+		t.Errorf("fields: %+v", d.Title)
 	}
 }
 
-// Gravações ao mesmo tempo com a mesma versão: só uma passa, e o conteúdo
-// continua legível.
-func TestGravacoesSimultaneas(t *testing.T) {
-	de := pasta(t)
-	for rodada := range 10 {
-		v, d := versao(t, de), ler(t, de)
-		resultados := make(chan error, 2)
-		for _, nome := range []string{"Um", "Dois"} {
-			copia := d
-			copia.Nome = fmt.Sprintf("%s %d", nome, rodada)
+// Saves at the same time with the same version: only one passes, and the content
+// stays readable.
+func TestSimultaneousSaves(t *testing.T) {
+	dir := folder(t)
+	for round := range 10 {
+		v, d := version(t, dir), read(t, dir)
+		results := make(chan error, 2)
+		for _, name := range []string{"One", "Two"} {
+			clone := d
+			clone.Name = fmt.Sprintf("%s %d", name, round)
 			go func() {
-				_, err := Salvar(de, copia, v)
-				resultados <- err
+				_, err := Save(dir, clone, v)
+				results <- err
 			}()
 		}
-		a, b := <-resultados, <-resultados
-		if (a == nil) == (b == nil) || !(errors.Is(a, ErrMudou) || errors.Is(b, ErrMudou)) {
-			t.Fatalf("rodada %d: %v / %v", rodada, a, b)
+		a, b := <-results, <-results
+		if (a == nil) == (b == nil) || !(errors.Is(a, ErrChanged) || errors.Is(b, ErrChanged)) {
+			t.Fatalf("round %d: %v / %v", round, a, b)
 		}
-		ler(t, de)
+		read(t, dir)
 	}
 }
 
-func TestIdiomaDesconhecido(t *testing.T) {
-	de := pasta(t)
-	d := ler(t, de)
-	d.Titulo = Texto{"pt": d.Titulo["pt"], "en": d.Titulo["en"], "EN": "Lost"}
-	if _, err := Salvar(de, d, ""); err == nil {
-		t.Error("aceitou idioma que não existe")
+func TestUnknownLanguage(t *testing.T) {
+	dir := folder(t)
+	d := read(t, dir)
+	d.Title = Text{"en": d.Title["en"], "pt": d.Title["pt"], "EN": "Lost"}
+	if _, err := Save(dir, d, ""); err == nil {
+		t.Error("accepted a language that does not exist")
 	}
 }

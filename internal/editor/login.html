@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Résumé editor</title>
+<style>
+:root { color-scheme: light; --bg: #f7f8fa; --panel: #fff; --text: #141b24; --muted: #4f5b69; --border: #c9d1da; --accent: #0b5a8a; --on-accent: #fff; --error: #a11d1d; }
+/* follows the system; the bulb switches, as on the site */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #07090f; --panel: #10141f; --text: #eef2f8; --muted: #a3adbd; --border: #2a3346; --accent: #5ee7f2; --on-accent: #06222a; --error: #ff9b9b; } :root:not([data-theme="light"]) #theme .glass { fill: none; } :root:not([data-theme="light"]) #theme .rays { display: none; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #07090f; --panel: #10141f; --text: #eef2f8; --muted: #a3adbd; --border: #2a3346; --accent: #5ee7f2; --on-accent: #06222a; --error: #ff9b9b; }
+#theme { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; }
+#theme svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+#theme .glass { fill: #ffd166; }
+:root[data-theme="dark"] #theme .glass { fill: none; }
+:root[data-theme="dark"] #theme .rays { display: none; }
+* { box-sizing: border-box; }
+body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1rem; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main { width: 100%; max-width: 22rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.top { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+h1 { margin: 0.5rem 0 1rem; font-size: 1.2rem; }
+label { display: block; margin-bottom: 0.75rem; color: var(--muted); font-size: 0.8rem; }
+input { display: block; width: 100%; min-height: 2.6rem; margin-top: 0.2rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+button { min-height: 2.6rem; padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+button[type="submit"] { width: 100%; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.top [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#error { margin: 0 0 0.75rem; color: var(--error); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <span id="languages" role="group"><button type="button" data-lang="en" lang="en">EN</button> <button type="button" data-lang="pt" lang="pt-BR">PT</button></span>
+  <button type="button" id="theme"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="glass" cx="12" cy="11" r="5"/><line x1="10" y1="19" x2="14" y2="19"/><line x1="11" y1="22" x2="13" y2="22"/><g class="rays"><line x1="12" y1="1" x2="12" y2="3"/><line x1="2" y1="11" x2="4" y2="11"/><line x1="20" y1="11" x2="22" y2="11"/><line x1="5" y1="4" x2="6" y2="5"/><line x1="19" y1="4" x2="18" y2="5"/></g></svg></button>
+</div>
+<h1></h1>
+<p id="error" role="alert" data-error="{{ERROR}}"></p>
+<form method="post" action="/edit/login">
+  <label><span id="l-username"></span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+  <label><span id="l-password"></span><input name="password" type="password" autocomplete="current-password" required></label>
+  <button type="submit" id="sign-in"></button>
+</form>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const TEXTS = {
+  en: { title: 'Résumé editor', username: 'Username', password: 'Password', signIn: 'Sign in', wrong: 'Wrong username or password.', many: 'Too many attempts. Wait 15 minutes.', light: 'Switch to light mode', dark: 'Switch to dark mode' },
+  pt: { title: 'Editor do currículo', username: 'Usuário', password: 'Senha', signIn: 'Entrar', wrong: 'Usuário ou senha errados.', many: 'Muitas tentativas. Espere 15 minutos.', light: 'Ativar o modo claro', dark: 'Ativar o modo escuro' },
+};
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const stored = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* this tab only */ } };
+let lang = stored('lang') === 'pt' ? 'pt' : 'en';
+if (['light', 'dark'].includes(stored('theme'))) document.documentElement.dataset.theme = stored('theme');
+const currentTheme = () => document.documentElement.dataset.theme || (systemDark.matches ? 'dark' : 'light');
+function draw() {
+  const t = TEXTS[lang];
+  document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR';
+  document.title = t.title;
+  document.querySelector('h1').textContent = t.title;
+  $('l-username').textContent = t.username;
+  $('l-password').textContent = t.password;
+  $('sign-in').textContent = t.signIn;
+  $('error').textContent = t[$('error').dataset.error] || '';
+  const label = currentTheme() === 'dark' ? t.light : t.dark;
+  $('theme').title = label;
+  $('theme').setAttribute('aria-label', label);
+  for (const b of $('languages').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+}
+for (const b of $('languages').children) b.addEventListener('click', () => { lang = b.dataset.lang; store('lang', lang); draw(); });
+$('theme').addEventListener('click', () => {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  store('theme', next);
+  draw();
+});
+draw();
+</script>
+</body>
+</html>

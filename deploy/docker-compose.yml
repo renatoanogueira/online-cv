@@ -1,8 +1,9 @@
-# Currículo no servidor. Como subir: README.md
-# Cada peça na sua rede; o Traefik do servidor entra nas três.
-name: curriculo
+# The résumé on your server. How to start it: README.md
+# The site listens on 127.0.0.1 only: put your HTTPS reverse proxy in front of
+# it. docker-compose.traefik.yml is an example of another arrangement.
+name: online-cv
 
-x-comum: &comum
+x-common: &common
   restart: unless-stopped
   read_only: true
   cap_drop: [ALL]
@@ -10,118 +11,98 @@ x-comum: &comum
   init: true
   logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
 
-x-programa: &programa
-  <<: *comum
-  image: curriculo-online:local
+x-program: &program
+  <<: *common
+  image: online-cv:local
   user: "65534:65534"
 
 services:
+  # serves the pages and hands /edit, /mcp and /api/request to who answers them
   site:
-    <<: *comum
+    <<: *common
     image: nginxinc/nginx-unprivileged:1.28-alpine
+    ports: ["127.0.0.1:${CV_PORT:-8080}:8080"]
     volumes:
-      - ./publico:/publico:ro
+      - ./public:/public:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     tmpfs: [/tmp]
-    networks: [site]
+    networks: [public, editor, notify]
     mem_limit: 64m
     cpus: 0.5
     pids_limit: 50
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=curriculo-site
-      - traefik.http.routers.curriculo.rule=Host(`${CV_HOST}`)
-      - traefik.http.routers.curriculo.entrypoints=websecure
-      - traefik.http.routers.curriculo.tls.certresolver=letsencrypt
-      - traefik.http.routers.curriculo.middlewares=curriculo-so-cloudflare,curriculo-hsts
-      # só a Cloudflare chega (o limite de tentativas confia no CF-Connecting-IP);
-      # faixas de cloudflare.com/ips. Definidos aqui e usados pelos três roteadores.
-      - traefik.http.middlewares.curriculo-so-cloudflare.ipallowlist.sourcerange=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32
-      - traefik.http.middlewares.curriculo-hsts.headers.stsSeconds=15552000
-      - traefik.http.services.curriculo.loadbalancer.server.port=8080
 
   editor:
-    <<: *programa
+    <<: *program
     build: ..
-    command: [servir]
+    command: [serve]
     environment:
       CV_HOST: ${CV_HOST}
-      CV_USUARIO: ${CV_USUARIO}
-      CV_SENHA: ${CV_SENHA}
-      CV_CHAVE_MCP: ${CV_CHAVE_MCP}
-      CV_TERMOS_ARQUIVO: /segredos/termos
+      CV_USER: ${CV_USER}
+      CV_PASSWORD: ${CV_PASSWORD}
+      CV_MCP_KEY: ${CV_MCP_KEY}
+      CV_CLIENT_IP_HEADER: ${CV_CLIENT_IP_HEADER:-}
+      # not empty when a bot is configured: the preview shows the form
+      CV_CONTACT_FORM: "${TELEGRAM_BOT_TOKEN:+true}${CHAT_BOT_URL:+true}"
+      CV_TERMS_FILE: /secrets/terms
     volumes:
-      - ./dados/conteudo:/dados/conteudo
-      - ./dados/historico:/dados/historico
-      - ./fila:/fila
-      - ./segredos/termos:/segredos/termos:ro
+      - ./data/content:/data/content
+      - ./data/history:/data/history
+      - ./queue:/queue
+      - ./secrets/terms:/secrets/terms:ro
     tmpfs: [/tmp]
     networks: [editor]
     mem_limit: 256m
     cpus: 1
     pids_limit: 100
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=curriculo-editor
-      - traefik.http.services.curriculo-editor.loadbalancer.server.port=8080
-      # o editor como rota do próprio site
-      - traefik.http.routers.curriculo-editar.rule=Host(`${CV_HOST}`) && (Path(`/editar`) || PathPrefix(`/editar/`) || Path(`/mcp`))
-      - traefik.http.routers.curriculo-editar.priority=1000
-      - traefik.http.routers.curriculo-editar.entrypoints=websecure
-      - traefik.http.routers.curriculo-editar.tls.certresolver=letsencrypt
-      - traefik.http.routers.curriculo-editar.middlewares=curriculo-so-cloudflare,curriculo-hsts
-      - traefik.http.routers.curriculo-editar.service=curriculo-editor
 
-  # gera o site e os PDFs com o Chromium, sem rede nenhuma
-  gerador:
-    <<: *programa
-    command: [gerador]
+  # builds the site and the PDFs with Chromium, with no network at all
+  generator:
+    <<: *program
+    command: [generator]
     network_mode: none
     environment:
-      CV_TERMOS_ARQUIVO: /segredos/termos
+      CV_CONTACT_FORM: "${TELEGRAM_BOT_TOKEN:+true}${CHAT_BOT_URL:+true}"
+      CV_TERMS_FILE: /secrets/terms
     volumes:
-      - ./fila:/fila
-      - ./publico:/publico
-      - ./segredos/termos:/segredos/termos:ro
+      - ./queue:/queue
+      - ./public:/public
+      - ./secrets/terms:/secrets/terms:ro
     tmpfs: ["/tmp:size=512m"]
     shm_size: 256m
     mem_limit: 1g
     cpus: 2
     pids_limit: 300
 
-  # único com a chave do bot e com saída para a internet
-  aviso:
-    <<: *programa
-    command: [aviso]
+  # optional (COMPOSE_PROFILES=bot): the only one with the bot's token and with a
+  # way out to the internet
+  notifier:
+    <<: *program
+    command: [notifier]
+    profiles: [bot]
     environment:
-      CHAT_BOT_URL: ${CHAT_BOT_URL}
-      CHAT_BOT_TOKEN: ${CHAT_BOT_TOKEN}
-      CHAT_LABEL: ${CHAT_LABEL}
-      CV_ORIGEM: https://${CV_HOST}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      CHAT_BOT_URL: ${CHAT_BOT_URL:-}
+      CHAT_BOT_TOKEN: ${CHAT_BOT_TOKEN:-}
+      CV_CLIENT_IP_HEADER: ${CV_CLIENT_IP_HEADER:-}
+      CV_ORIGIN: https://${CV_HOST}
     volumes:
-      - ./fila:/fila:ro
-      - ./estado:/estado
-    networks: [aviso]
+      - ./queue:/queue:ro
+      - ./state:/state
+    networks: [notify, egress]
     mem_limit: 64m
     cpus: 0.5
     pids_limit: 50
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=curriculo-aviso
-      - traefik.http.routers.curriculo-pedido.rule=Host(`${CV_HOST}`) && Path(`/api/pedido`)
-      - traefik.http.routers.curriculo-pedido.entrypoints=websecure
-      - traefik.http.routers.curriculo-pedido.tls.certresolver=letsencrypt
-      - traefik.http.routers.curriculo-pedido.middlewares=curriculo-so-cloudflare,curriculo-hsts
-      - traefik.http.services.curriculo-pedido.loadbalancer.server.port=8080
 
 networks:
-  # isolated: sem endereço do host na rede; só "internal" ainda deixa chegar às portas dele
-  site:
-    name: curriculo-site
-    internal: true
-    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  # only so that the port can be published
+  public:
+  # isolated: no host address on the network; "internal" alone still reaches the
+  # host's ports
   editor:
-    name: curriculo-editor
     internal: true
     driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
-  aviso: { name: curriculo-aviso }
+  notify:
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  egress:

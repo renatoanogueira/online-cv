@@ -8,73 +8,73 @@ import (
 	"testing"
 )
 
-// O hook tem de olhar o índice: um termo preparado para o commit e já apagado
-// da árvore de trabalho ainda barra.
-func TestHookLeOIndice(t *testing.T) {
+// The hook must look at the index: a term staged for the commit and already
+// erased from the working tree still blocks.
+func TestHookReadsTheIndex(t *testing.T) {
 	if testing.Short() {
-		t.Skip("compila o programa")
+		t.Skip("builds the program")
 	}
-	ambiente, err := exec.Command("go", "env", "GOCACHE", "GOMODCACHE").Output()
+	goEnv, err := exec.Command("go", "env", "GOCACHE", "GOMODCACHE").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	caches := strings.Fields(string(ambiente))
+	caches := strings.Fields(string(goEnv))
 
 	repo := t.TempDir()
-	for _, nome := range []string{"go.mod", "go.sum", ".githooks", "cmd", "internal", "templates", "conteudo"} {
-		origem := filepath.Join("..", "..", nome)
-		info, err := os.Stat(origem)
+	for _, name := range []string{"go.mod", "go.sum", ".githooks", "cmd", "internal", "templates", "content"} {
+		source := filepath.Join("..", "..", name)
+		info, err := os.Stat(source)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if info.IsDir() {
-			err = os.CopyFS(filepath.Join(repo, nome), os.DirFS(origem))
+			err = os.CopyFS(filepath.Join(repo, name), os.DirFS(source))
 		} else {
-			var dados []byte
-			if dados, err = os.ReadFile(origem); err == nil {
-				err = os.WriteFile(filepath.Join(repo, nome), dados, 0o644)
+			var data []byte
+			if data, err = os.ReadFile(source); err == nil {
+				err = os.WriteFile(filepath.Join(repo, name), data, 0o644)
 			}
 		}
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	casa := t.TempDir()
-	// as duas palavras ficam separadas no fonte: este arquivo também é checado
-	primeira := "zebra"
-	segunda := "quadrada"
-	rodar := func(comando string, args ...string) (string, error) {
-		c := exec.Command(comando, args...)
+	home := t.TempDir()
+	// the two words stay apart in the source: this file is checked too
+	first := "zebra"
+	second := "squared"
+	run := func(command string, args ...string) (string, error) {
+		c := exec.Command(command, args...)
 		c.Dir = repo
 		c.Env = []string{
-			"PATH=" + os.Getenv("PATH"), "HOME=" + casa,
+			"PATH=" + os.Getenv("PATH"), "HOME=" + home,
 			"GOCACHE=" + caches[0], "GOMODCACHE=" + caches[1], "GOFLAGS=-modcacherw",
-			"CV_TERMOS=" + primeira + " " + segunda,
+			"CV_TERMS=" + first + " " + second,
 		}
-		saida, err := c.CombinedOutput()
-		return string(saida), err
+		output, err := c.CombinedOutput()
+		return string(output), err
 	}
 	git := func(args ...string) {
 		t.Helper()
-		if saida, err := rodar("git", args...); err != nil {
-			t.Fatal(saida)
+		if output, err := run("git", args...); err != nil {
+			t.Fatal(output)
 		}
 	}
 	git("init", "-q")
 	git("add", ".")
-	if saida, err := rodar("bash", ".githooks/pre-commit"); err != nil {
-		t.Fatalf("o hook barrou o repositório limpo: %s", saida)
+	if output, err := run("bash", ".githooks/pre-commit"); err != nil {
+		t.Fatalf("the hook blocked the clean repository: %s", output)
 	}
-	nota := filepath.Join(repo, "nota.txt")
-	if err := os.WriteFile(nota, []byte("uma "+strings.ToUpper(primeira)+" "+segunda+"\n"), 0o644); err != nil {
+	note := filepath.Join(repo, "note.txt")
+	if err := os.WriteFile(note, []byte("one "+strings.ToUpper(first)+" "+second+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	git("add", "nota.txt")
-	if err := os.WriteFile(nota, []byte("limpo\n"), 0o644); err != nil {
+	git("add", "note.txt")
+	if err := os.WriteFile(note, []byte("clean\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	saida, err := rodar("bash", ".githooks/pre-commit")
-	if err == nil || !strings.Contains(saida, "termo proibido nº 1") {
-		t.Fatalf("o hook devia barrar pelo índice: %v\n%s", err, saida)
+	output, err := run("bash", ".githooks/pre-commit")
+	if err == nil || !strings.Contains(output, "blocked term no. 1") {
+		t.Fatalf("the hook should block through the index: %v\n%s", err, output)
 	}
 }
