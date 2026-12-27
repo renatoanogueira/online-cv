@@ -1,0 +1,29 @@
+# Datos ficticios.
+titulo: Ingeniería de Ejemplo
+local: Ciudad, País
+perfil: Perfil ficticio para desarrollo.
+competencias:
+  nuvem:
+    nome: Nube
+    itens:
+      - Elemento ficticio
+experiencias:
+  empresa-b:
+    cargo: Puesto B
+    local: Remoto
+    itens:
+      - Actividad ficticia
+  empresa-a:
+    cargo: Puesto A
+    itens:
+      - Otra actividad ficticia
+certificacoes:
+  cert:
+    nome: Certificación de Ejemplo
+formacao:
+  curso:
+    curso: Curso de Ejemplo
+idiomas:
+  portugues:
+    nome: Portugués
+    nivel: Nativo
