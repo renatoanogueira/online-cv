@@ -11,17 +11,37 @@
 <a id="en"></a>
 ## English
 
-An online résumé built from a single source of data. The same YAML files produce the web page, the PDFs and the text that applicant tracking systems and AI agents read, in English, Portuguese and Spanish. English is the main language.
+### Tired of sending recruiters a new résumé file?
 
-### Features
+With online-cv you update your résumé **in one place** and give recruiters **one link**. They open it and download the latest version themselves.
 
-- Static page with light and dark mode, language switch and share buttons.
-- PDF in two formats: a visual one and a single-column one for applicant tracking systems (ATS).
-- Visitors download the full résumé, the last N years or the last N jobs.
-- Browser editor (English or Portuguese) with preview, diff against what is published, publishing and restorable history.
-- MCP server so an AI agent can read, review, change and publish the résumé.
-- Privacy gate: the build fails if a term from your blocklist, or a phone number outside its own field, shows up.
-- Optional "ask for an updated version" form that reaches you on Telegram or through your own webhook.
+**What you get:**
+
+- **A page with your résumé**, to share by link.
+- **A PDF anyone can download**, with the whole career or only the recent years or jobs.
+- **A version for recruiting systems** (ATS), the software that reads your résumé before a person does.
+- **Help from AI:** connect an AI assistant (it talks to the program through MCP) and ask it to review your text.
+- **Three languages:** English, Portuguese and Spanish.
+
+### See how it looks
+
+The page a recruiter opens:
+
+<img src="docs/images/page-en.png" alt="Résumé page" width="100%">
+
+They choose what to download, and get a PDF like this:
+
+<p><img src="docs/images/download-en.png" alt="Download options" width="49%"> <img src="docs/images/pdf-en.png" alt="PDF résumé" width="40%"></p>
+
+You edit everything on one screen, the three languages side by side:
+
+<img src="docs/images/editor-en.png" alt="Résumé editor" width="100%">
+
+There is a dark mode too:
+
+<img src="docs/images/page-dark.png" alt="Page in dark mode" width="100%">
+
+The person in these pictures is made up.
 
 ### Put it online
 
@@ -201,22 +221,52 @@ Open an issue or a pull request. `gofmt`, `go vet` and `go test ./...` must pass
 
 Code under the [MIT license](LICENSE). The license covers the program, not anyone's résumé: texts and personal data placed in `content/` are not reusable. The fonts in `templates/fonts/` have their own license (OFL), in the files next to them.
 
+### Features
+
+- Static page with light and dark mode, language switch and share buttons.
+- PDF in two formats: a visual one and a single-column one for applicant tracking systems (ATS).
+- Visitors download the full résumé, the last N years or the last N jobs.
+- Browser editor (English or Portuguese) with preview, diff against what is published, publishing and restorable history.
+- MCP server so an AI agent can read, review, change and publish the résumé.
+- Privacy gate: the build fails if a term from your blocklist, or a phone number outside its own field, shows up.
+- Optional "ask for an updated version" form that reaches you on Telegram or through your own webhook.
+
 ---
 
 <a id="pt"></a>
 ## Português
 
-Currículo online a partir de uma única fonte de dados. Os mesmos arquivos YAML geram a página, os PDFs e o texto que sistemas de recrutamento e agentes de IA leem, em inglês, português e espanhol. O inglês é o idioma principal; código, comandos e nomes de arquivos são em inglês.
+### Cansado de atualizar o currículo e reenviar para cada recrutador?
 
-### O que faz
+Com o online-cv você atualiza o currículo **em um único lugar** e entrega ao recrutador **um link**. Ele abre e baixa sozinho a versão atualizada.
 
-- Página estática com modo claro e escuro, troca de idioma e botões de compartilhar.
-- PDF em dois formatos: visual e de uma coluna, para sistemas de recrutamento (ATS).
-- Quem baixa escolhe o currículo completo, os últimos N anos ou os últimos N empregos.
-- Editor no navegador (inglês ou português), com prévia, comparação com o publicado, publicação e histórico para restaurar.
-- Servidor MCP, para um agente de IA ler, revisar, alterar e publicar o currículo.
-- Barreira de privacidade: a geração falha se aparecer um termo da sua lista proibida ou um telefone fora do campo próprio.
-- Formulário opcional "pedir versão atualizada", que chega a você pelo Telegram ou por um webhook seu.
+**O que você ganha:**
+
+- **Uma página com o seu currículo**, para compartilhar pelo link.
+- **Um PDF que qualquer pessoa baixa**, com a carreira inteira ou só os últimos anos ou empregos.
+- **Uma versão para sistemas de recrutamento** (ATS), os programas que leem o seu currículo antes de uma pessoa.
+- **Revisão com ajuda da IA:** conecte um assistente de IA (ele conversa com o programa por MCP) e peça para revisar o texto.
+- **Três idiomas:** português, inglês e espanhol.
+
+### Veja como fica
+
+A página que o recrutador abre:
+
+<img src="docs/images/page-pt.png" alt="Página do currículo" width="100%">
+
+Ele escolhe o que quer baixar e recebe um PDF como este:
+
+<p><img src="docs/images/download-pt.png" alt="Opções para baixar" width="49%"> <img src="docs/images/pdf-pt.png" alt="Currículo em PDF" width="40%"></p>
+
+Você edita tudo em uma tela, com os três idiomas lado a lado:
+
+<img src="docs/images/editor-pt.png" alt="Editor do currículo" width="100%">
+
+Também tem modo escuro:
+
+<img src="docs/images/page-dark.png" alt="Página no modo escuro" width="100%">
+
+A pessoa das imagens é fictícia.
 
 ### Coloque no ar
 
@@ -396,22 +446,52 @@ Abra uma issue ou um pull request. `gofmt`, `go vet` e `go test ./...` precisam 
 
 Código sob a [licença MIT](LICENSE). A licença cobre o programa, não o currículo de ninguém: os textos e dados pessoais colocados em `content/` não podem ser reutilizados. As fontes em `templates/fonts/` têm licença própria (OFL), nos arquivos ao lado delas.
 
+### O que faz
+
+- Página estática com modo claro e escuro, troca de idioma e botões de compartilhar.
+- PDF em dois formatos: visual e de uma coluna, para sistemas de recrutamento (ATS).
+- Quem baixa escolhe o currículo completo, os últimos N anos ou os últimos N empregos.
+- Editor no navegador (inglês ou português), com prévia, comparação com o publicado, publicação e histórico para restaurar.
+- Servidor MCP, para um agente de IA ler, revisar, alterar e publicar o currículo.
+- Barreira de privacidade: a geração falha se aparecer um termo da sua lista proibida ou um telefone fora do campo próprio.
+- Formulário opcional "pedir versão atualizada", que chega a você pelo Telegram ou por um webhook seu.
+
 ---
 
 <a id="es"></a>
 ## Español
 
-Currículum en línea a partir de una única fuente de datos. Los mismos archivos YAML generan la página, los PDF y el texto que leen los sistemas de selección y los agentes de IA, en inglés, portugués y español. El inglés es el idioma principal; el código, los comandos y los nombres de archivos están en inglés.
+### ¿Cansado de actualizar el currículum y reenviarlo a cada reclutador?
 
-### Qué hace
+Con online-cv actualizas el currículum **en un solo lugar** y das al reclutador **un enlace**. Lo abre y descarga él mismo la versión actualizada.
 
-- Página estática con modo claro y oscuro, cambio de idioma y botones para compartir.
-- PDF en dos formatos: visual y de una columna, para sistemas de selección (ATS).
-- Quien descarga elige el currículum completo, los últimos N años o los últimos N empleos.
-- Editor en el navegador (inglés o portugués), con vista previa, comparación con lo publicado, publicación e historial para restaurar.
-- Servidor MCP, para que un agente de IA lea, revise, cambie y publique el currículum.
-- Barrera de privacidad: la generación falla si aparece un término de tu lista o un teléfono fuera de su campo.
-- Formulario opcional para pedir una versión actualizada, que te llega por Telegram o por un webhook tuyo.
+**Lo que consigues:**
+
+- **Una página con tu currículum**, para compartir por enlace.
+- **Un PDF que cualquiera puede descargar**, con toda la carrera o solo los últimos años o empleos.
+- **Una versión para sistemas de selección** (ATS), los programas que leen tu currículum antes que una persona.
+- **Revisión con ayuda de la IA:** conecta un asistente de IA (habla con el programa por MCP) y pídele que revise el texto.
+- **Tres idiomas:** español, inglés y portugués.
+
+### Así se ve
+
+La página que abre el reclutador:
+
+<img src="docs/images/page-es.png" alt="Página del currículum" width="100%">
+
+Elige qué descargar y recibe un PDF como este:
+
+<p><img src="docs/images/download-es.png" alt="Opciones de descarga" width="49%"> <img src="docs/images/pdf-es.png" alt="Currículum en PDF" width="40%"></p>
+
+Editas todo en una pantalla, con los tres idiomas uno al lado del otro:
+
+<img src="docs/images/editor-en.png" alt="Editor del currículum" width="100%">
+
+También hay modo oscuro:
+
+<img src="docs/images/page-dark.png" alt="Página en modo oscuro" width="100%">
+
+La persona de las imágenes es ficticia.
 
 ### Ponlo en línea
 
@@ -590,3 +670,13 @@ Abre una issue o un pull request. `gofmt`, `go vet` y `go test ./...` deben pasa
 ### Licencia
 
 Código bajo la [licencia MIT](LICENSE). La licencia cubre el programa, no el currículum de nadie: los textos y datos personales puestos en `content/` no se pueden reutilizar. Las fuentes de `templates/fonts/` tienen licencia propia (OFL), en los archivos junto a ellas.
+
+### Qué hace
+
+- Página estática con modo claro y oscuro, cambio de idioma y botones para compartir.
+- PDF en dos formatos: visual y de una columna, para sistemas de selección (ATS).
+- Quien descarga elige el currículum completo, los últimos N años o los últimos N empleos.
+- Editor en el navegador (inglés o portugués), con vista previa, comparación con lo publicado, publicación e historial para restaurar.
+- Servidor MCP, para que un agente de IA lea, revise, cambie y publique el currículum.
+- Barrera de privacidad: la generación falla si aparece un término de tu lista o un teléfono fuera de su campo.
+- Formulario opcional para pedir una versión actualizada, que te llega por Telegram o por un webhook tuyo.

@@ -1,34 +1,43 @@
-# Fictitious data.
+# Fictitious data: a made-up person, to show how it looks. Replace it with yours.
 fictitious: true
-updated: 2026-12-24
-name: Example Person
-email: person@example.com
+updated: 2026-12-27
+name: Alex Sample
+email: alex@example.com
 phone:
   number: +000 000 000 000
 links:
   - id: site
-    name: Site
+    name: Website
     url: https://example.com
 skills:
   - id: cloud
+  - id: delivery
+  - id: observability
 experience:
-  - id: company-b
-    company: Company B
-    start: 2015-03
+  - id: company-c
+    company: Northwind Labs
+    start: 2021-04
     end: current
-    technologies: [ToolOne, ToolTwo]
+    technologies: [Linux, AWS, Terraform, Docker, Kubernetes]
+  - id: company-b
+    company: Blue Harbor
+    start: 2017
+    end: 2021
+    technologies: [Linux, Python, Ansible]
   - id: company-a
-    company: Company A
-    start: 2010
-    end: 2015-02
+    company: Paper Kite Studio
+    start: 2014
+    end: 2017
+    technologies: [Linux, Nginx]
 certifications:
   - id: cert
-    issuer: Example Issuer
-    date: 2020
+    issuer: Example Institute
+    date: 2023
 education:
   - id: course
-    institution: Example School
-    start: 2005
-    end: 2009
+    institution: Example University
+    start: 2010
+    end: 2014
 languages:
   - id: portuguese
+  - id: english
