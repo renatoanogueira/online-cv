@@ -1,29 +1,50 @@
-# Fictitious data.
-title: Example Engineering
-location: City, Country
-profile: Fictitious profile for development.
+title: Systems Engineer · Cloud · DevOps
+location: Lisbon, Portugal
+profile: Systems engineer who keeps applications online and makes deployments boring. Works with Linux, cloud and automation, and likes to write things down so the team can move on its own.
 skills:
   cloud:
     name: Cloud
     items:
-      - Fictitious item
+      - Networking
+      - Cost control
+  delivery:
+    name: Delivery
+    items:
+      - CI/CD pipelines
+      - Infrastructure as code
+  observability:
+    name: Observability
+    items:
+      - Dashboards
+      - Incident response
 experience:
-  company-b:
-    role: Role B
+  company-c:
+    role: Senior Systems Engineer
     location: Remote
     items:
-      - Fictitious activity
-  company-a:
-    role: Role A
+      - Runs the production platform of an online store.
+      - Moved manual deployments to automated pipelines.
+      - Writes the runbooks the on-call team uses.
+  company-b:
+    role: Systems Engineer
+    location: Porto, Portugal
     items:
-      - Another fictitious activity
+      - Automated server setup with Ansible.
+      - Built the monitoring the team still uses.
+  company-a:
+    role: Support Analyst
+    items:
+      - Looked after servers and users of a design studio.
 certifications:
   cert:
-    name: Example Certification
+    name: Cloud Practitioner (example)
 education:
   course:
-    course: Example Course
+    course: Computer Systems
 languages:
   portuguese:
     name: Portuguese
     level: Native
+  english:
+    name: English
+    level: C1

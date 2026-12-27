@@ -1,29 +1,50 @@
-# Datos ficticios.
-title: Ingeniería de Ejemplo
-location: Ciudad, País
-profile: Perfil ficticio para desarrollo.
+title: Ingeniero de Sistemas · Cloud · DevOps
+location: Lisboa, Portugal
+profile: Ingeniero de sistemas que mantiene aplicaciones en línea y hace que los despliegues no den sustos. Trabaja con Linux, nube y automatización, y documenta para que el equipo avance solo.
 skills:
   cloud:
-    name: Nube
+    name: Cloud
     items:
-      - Elemento ficticio
+      - Redes
+      - Control de costes
+  delivery:
+    name: Entrega
+    items:
+      - Pipelines CI/CD
+      - Infraestructura como código
+  observability:
+    name: Observabilidad
+    items:
+      - Paneles
+      - Respuesta a incidentes
 experience:
-  company-b:
-    role: Puesto B
+  company-c:
+    role: Ingeniero de Sistemas Sénior
     location: Remoto
     items:
-      - Actividad ficticia
-  company-a:
-    role: Puesto A
+      - Cuida la plataforma de producción de una tienda en línea.
+      - Cambió despliegues manuales por pipelines automatizados.
+      - Escribe las guías que usa el equipo de guardia.
+  company-b:
+    role: Ingeniero de Sistemas
+    location: Oporto, Portugal
     items:
-      - Otra actividad ficticia
+      - Automatizó la preparación de servidores con Ansible.
+      - Montó la monitorización que el equipo sigue usando.
+  company-a:
+    role: Analista de Soporte
+    items:
+      - Cuidó los servidores y usuarios de un estudio de diseño.
 certifications:
   cert:
-    name: Certificación de Ejemplo
+    name: Cloud Practitioner (ejemplo)
 education:
   course:
-    course: Curso de Ejemplo
+    course: Sistemas de Información
 languages:
   portuguese:
     name: Portugués
     level: Nativo
+  english:
+    name: Inglés
+    level: C1
