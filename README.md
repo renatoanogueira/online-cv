@@ -36,7 +36,13 @@ A résumé is only useful online. Running it on your computer is for trying it o
 
 #### Way A: static site
 
-Docker builds the pages and PDFs into `dist/`:
+Put your data in `content/` and remove `fictitious: true` from `content/common.yaml`. With real content the build needs your blocklist (at least one term, one per line, in a file outside the repository):
+
+```bash
+export CV_TERMS="$(cat ~/.config/online-cv/blocked-terms.txt)"
+```
+
+Then Docker builds the pages and PDFs into `dist/`:
 
 ```bash
 docker build -t online-cv .
@@ -63,12 +69,13 @@ cp deploy/example.env deploy/.env && chmod 600 deploy/.env   # fill it in
 cd deploy
 mkdir -p data/content data/history queue public state secrets
 cp ../content/*.yaml data/content/
-touch secrets/terms                                          # see the note below
+nano secrets/terms                                           # your blocklist, see below
+nano data/content/common.yaml                                # your data, or later in the editor
 sudo chown -R 65534:65534 data queue public state            # the containers run as this user
 docker compose up -d --build
 ```
 
-**Before using real data**, write at least one term per line in `secrets/terms` (words that must never appear in your résumé, such as your street or ID number) and remove `fictitious: true` from `data/content/common.yaml`. With real content and no list, nothing is built.
+**Before using real data**, write your blocklist in `secrets/terms`: at least one term, one per line (words that must never appear in your résumé, such as your street or ID number), and remove `fictitious: true` from `data/content/common.yaml`. With real content and no list, nothing is built. If you change the list later, run `docker compose restart editor generator`; after the `chown`, editing these files needs `sudo`.
 
 Open `https://cv.example.com/edit/`, sign in and publish once: the site is empty until the first publication. From then on, the content on the server is the one that counts.
 
@@ -224,7 +231,13 @@ Currículo só serve online. Rodar no seu computador é para experimentar. Há d
 
 #### Caminho A: site estático
 
-O Docker gera as páginas e os PDFs em `dist/`:
+Coloque os seus dados em `content/` e apague `fictitious: true` de `content/common.yaml`. Com conteúdo real, a geração exige a sua lista de termos (ao menos um, um por linha, num arquivo fora do repositório):
+
+```bash
+export CV_TERMS="$(cat ~/.config/online-cv/blocked-terms.txt)"
+```
+
+Depois o Docker gera as páginas e os PDFs em `dist/`:
 
 ```bash
 docker build -t online-cv .
@@ -251,12 +264,13 @@ cp deploy/example.env deploy/.env && chmod 600 deploy/.env   # preencha
 cd deploy
 mkdir -p data/content data/history queue public state secrets
 cp ../content/*.yaml data/content/
-touch secrets/terms                                          # veja a nota abaixo
+nano secrets/terms                                           # a sua lista de termos, veja abaixo
+nano data/content/common.yaml                                # os seus dados, ou depois no editor
 sudo chown -R 65534:65534 data queue public state            # os contêineres rodam com este usuário
 docker compose up -d --build
 ```
 
-**Antes de usar dados reais**, escreva em `secrets/terms` ao menos um termo por linha (palavras que nunca podem aparecer no seu currículo, como a sua rua ou um número de documento) e apague `fictitious: true` de `data/content/common.yaml`. Com conteúdo real e sem lista, nada é gerado.
+**Antes de usar dados reais**, escreva a sua lista de termos em `secrets/terms`: ao menos um termo, um por linha (palavras que nunca podem aparecer no seu currículo, como a sua rua ou um número de documento), e apague `fictitious: true` de `data/content/common.yaml`. Com conteúdo real e sem lista, nada é gerado. Se mudar a lista depois, rode `docker compose restart editor generator`; depois do `chown`, editar esses arquivos pede `sudo`.
 
 Abra `https://cv.example.com/edit/`, entre e publique uma vez: o site fica vazio até a primeira publicação. Daí em diante, vale o conteúdo do servidor.
 
@@ -412,7 +426,13 @@ Un currículum solo sirve en línea. Ejecutarlo en tu equipo es para probarlo. H
 
 #### Camino A: sitio estático
 
-Docker genera las páginas y los PDF en `dist/`:
+Pon tus datos en `content/` y borra `fictitious: true` de `content/common.yaml`. Con contenido real, la generación exige tu lista de términos (al menos uno, uno por línea, en un archivo fuera del repositorio):
+
+```bash
+export CV_TERMS="$(cat ~/.config/online-cv/blocked-terms.txt)"
+```
+
+Después Docker genera las páginas y los PDF en `dist/`:
 
 ```bash
 docker build -t online-cv .
@@ -439,12 +459,13 @@ cp deploy/example.env deploy/.env && chmod 600 deploy/.env   # rellénalo
 cd deploy
 mkdir -p data/content data/history queue public state secrets
 cp ../content/*.yaml data/content/
-touch secrets/terms                                          # lee la nota de abajo
+nano secrets/terms                                           # tu lista de términos, ver abajo
+nano data/content/common.yaml                                # tus datos, o después en el editor
 sudo chown -R 65534:65534 data queue public state            # los contenedores se ejecutan con este usuario
 docker compose up -d --build
 ```
 
-**Antes de usar datos reales**, escribe en `secrets/terms` al menos un término por línea (palabras que nunca deben aparecer en tu currículum, como tu calle o un número de documento) y borra `fictitious: true` de `data/content/common.yaml`. Con contenido real y sin lista no se genera nada.
+**Antes de usar datos reales**, escribe tu lista en `secrets/terms`: al menos un término, uno por línea (palabras que nunca deben aparecer en tu currículum, como tu calle o un número de documento), y borra `fictitious: true` de `data/content/common.yaml`. Con contenido real y sin lista no se genera nada. Si cambias la lista después, ejecuta `docker compose restart editor generator`; tras el `chown`, editar esos archivos requiere `sudo`.
 
 Abre `https://cv.example.com/edit/`, entra y publica una vez: el sitio está vacío hasta la primera publicación. Desde entonces vale el contenido del servidor.
 

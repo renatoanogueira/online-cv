@@ -41,8 +41,8 @@ jobs:
       - name: Check the compose files
         working-directory: deploy
         run: |
-          docker compose --env-file example.env config --quiet
-          docker compose --env-file example.env -f docker-compose.yml -f docker-compose.traefik.yml config --quiet
+          docker compose --env-file example.env --profile bot config --quiet
+          docker compose --env-file example.env -f docker-compose.yml -f docker-compose.traefik.yml --profile bot config --quiet
       - name: Build and validate in the container
         env:
           CV_TERMS: ${{ secrets.CV_TERMS }}
