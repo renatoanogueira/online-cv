@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Checagem de privacidade sobre o que vai no commit (o índice), não sobre a
+# árvore de trabalho. Ligar uma vez: git config core.hooksPath .githooks
+set -euo pipefail
+
+command -v go >/dev/null || { echo "pre-commit: go não encontrado; commit barrado" >&2; exit 1; }
+
+cd "$(git rev-parse --show-toplevel)"
+# a checagem de termos pula dist/ (é gerado): então nada dele pode ser commitado
+[ -z "$(git ls-files -- dist)" ] || { echo "pre-commit: dist/ não entra no repositório; commit barrado" >&2; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index --all --prefix="$tmp/indice/"
+
+cd "$tmp/indice"
+go build -buildvcs=false -o "$tmp/cv" ./cmd/cv
+"$tmp/cv" privacidade
+"$tmp/cv" gerar --sem-pdf
+"$tmp/cv" validar --sem-pdf

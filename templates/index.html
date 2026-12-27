@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>{{.Nome}} · {{.Titulo}}</title>
+  <meta name="description" content="{{.Titulo}} · {{.Local}}">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="{{.Nome}}">
+  <meta property="og:description" content="{{.Titulo}} · {{.Local}}">
+  <link rel="stylesheet" href="{{.Raiz}}estilo.css">
+  <script src="{{.Raiz}}pagina.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+  <h1>{{.Nome}}</h1>
+  <p class="titulo">{{.Titulo}}</p>
+  <p class="local">{{.Local}}</p>
+  <button class="tema" type="button" hidden data-claro="{{.Rotulos.AtivarClaro}}" data-escuro="{{.Rotulos.AtivarEscuro}}">{{template "icone-lampada"}}</button>
+  {{- if .Linguas}}
+  <nav class="linguas" aria-label="{{.Rotulos.Idioma}}">
+    {{- range .Linguas}}
+    <a href="{{.Href}}" lang="{{.Lang}}" hreflang="{{.Lang}}" title="{{.Nome}}" aria-label="{{.Nome}}"{{if .Atual}} aria-current="page"{{end}}>{{.Sigla}}</a>
+    {{- end}}
+  </nav>
+  {{- end}}
+  <ul role="list" class="contatos" aria-label="{{.Rotulos.Contato}}">
+    <li><a class="botao botao-icone botao-primario" href="mailto:{{.Email}}" title="{{.Email}}">{{template "icone-email"}}<span class="rotulo">{{.Email}}</span></a></li>
+    {{- range .Links}}
+    <li><a class="botao{{if .Icone}} botao-icone{{end}}" href="{{.URL}}" rel="me noopener" title="{{.Nome}}">{{if eq .Icone "linkedin"}}{{template "icone-linkedin"}}{{else if eq .Icone "github"}}{{template "icone-github"}}{{else if eq .Icone "gitlab"}}{{template "icone-gitlab"}}{{else if eq .Icone "youtube"}}{{template "icone-youtube"}}{{else if eq .Icone "instagram"}}{{template "icone-instagram"}}{{else}}{{template "icone-link"}}{{end}}<span{{if .Icone}} class="rotulo"{{end}}>{{.Nome}}</span></a></li>
+    {{- end}}
+    {{- if .Telefone}}
+    <li hidden><button class="botao telefone" type="button" data-t="{{.Telefone}}">{{template "icone-telefone"}}{{.Rotulos.MostrarTelefone}}</button></li>
+    {{- end}}
+  </ul>
+  <div class="ferramentas">
+    {{- with .PDF}}
+    <a class="botao" href="{{$.Raiz}}{{.Completo}}" download="{{.Completo}}" data-abre="baixar">{{template "icone-baixar"}}{{$.Rotulos.BaixarPDF}}</a>
+    {{- end}}
+    <div class="partilha" hidden>
+      <button class="botao" type="button" aria-expanded="false" aria-controls="destinos">{{template "icone-compartilhar"}}{{.Rotulos.Compartilhar}}</button>
+      <ul role="list" id="destinos" class="destinos" aria-label="{{.Rotulos.Compartilhar}}">
+        <li><a data-destino="https://wa.me/?text={texto}%20{url}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp">{{template "icone-whatsapp"}}</a></li>
+        <li><a data-destino="https://www.linkedin.com/sharing/share-offsite/?url={url}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">{{template "icone-linkedin"}}</a></li>
+        <li><a data-destino="mailto:?subject={texto}&amp;body={url}" aria-label="{{.Rotulos.Email}}" title="{{.Rotulos.Email}}">{{template "icone-email"}}</a></li>
+        <li><button type="button" data-copiar data-feito="{{.Rotulos.LinkCopiado}}" data-falhou="{{.Rotulos.CopiaFalhou}}" aria-label="{{.Rotulos.CopiarLink}}" title="{{.Rotulos.CopiarLink}}">{{template "icone-link"}}</button></li>
+      </ul>
+      <p class="aviso" role="status"></p>
+    </div>
+  </div>
+  <div class="pe-cabecalho">
+    <p class="atualizado">{{.Rotulos.Atualizado}} <time datetime="{{.Atualizado.Valor}}">{{.Atualizado.Texto}}</time></p>
+    <button class="discreto" type="button" hidden data-abre="pedido">{{.Rotulos.PedirAtualizacao}}</button>
+  </div>
+</header>
+<div class="moldura">
+<nav class="indice" aria-label="{{.Rotulos.Secoes}}">
+  <ul role="list">
+    <li><a href="#perfil">{{.Rotulos.Perfil}}</a></li>
+    <li><a href="#linha">{{.Rotulos.LinhaDoTempo}}</a></li>
+    <li><a href="#experiencia">{{.Rotulos.Experiencia}}</a></li>
+    {{- if .Competencias}}
+    <li><a href="#competencias">{{.Rotulos.Competencias}}</a></li>
+    {{- end}}
+    {{- if .Certificacoes}}
+    <li><a href="#certificacoes">{{.Rotulos.Certificacoes}}</a></li>
+    {{- end}}
+    {{- if .Formacao}}
+    <li><a href="#formacao">{{.Rotulos.Formacao}}</a></li>
+    {{- end}}
+    {{- if .Idiomas}}
+    <li><a href="#idiomas">{{.Rotulos.Idiomas}}</a></li>
+    {{- end}}
+  </ul>
+</nav>
+<main>
+  <section aria-labelledby="perfil">
+    <h2 id="perfil">{{.Rotulos.Perfil}}</h2>
+    <p class="perfil">{{.Perfil}}</p>
+  </section>
+  <section class="grafico" aria-labelledby="linha">
+    <h2 id="linha">{{.Rotulos.LinhaDoTempo}}</h2>
+    <div class="g-eixo" aria-hidden="true">
+      <span></span>
+      <svg focusable="false">
+        {{- range .Eixo}}
+        <text x="{{.X}}%" y="14">{{.Ano}}</text>
+        {{- end}}
+      </svg>
+    </div>
+    <ul role="list">
+      {{- range .Experiencias}}
+      <li{{if eq .Fim.Valor ""}} class="agora"{{end}}>
+        <span class="g-nome">{{.Empresa}}</span>
+        <svg class="g-trilho" aria-hidden="true" focusable="false">
+          <rect class="g-fundo" width="100%" height="100%"/>
+          <rect class="g-barra" x="{{.Barra.X}}%" width="{{.Barra.Largura}}%" height="100%" rx="2"/>
+        </svg>
+        <span class="g-datas">{{.Inicio.Texto}}{{if ne .Inicio.Valor .Fim.Valor}} – {{.Fim.Texto}}{{end}}</span>
+      </li>
+      {{- end}}
+    </ul>
+  </section>
+  <section class="trajetoria" aria-labelledby="experiencia">
+    <h2 id="experiencia">{{.Rotulos.Experiencia}}</h2>
+    <div>
+      {{- range .Experiencias}}
+      <article class="emprego">
+        <h3>{{.Cargo}}</h3>
+        <p class="periodo"><span class="so-leitor">{{$.Rotulos.Periodo}}: </span><time datetime="{{.Inicio.Valor}}">{{.Inicio.Texto}}</time>{{if ne .Inicio.Valor .Fim.Valor}} – {{if .Fim.Valor}}<time datetime="{{.Fim.Valor}}">{{.Fim.Texto}}</time>{{else}}{{.Fim.Texto}}{{end}}{{end}}</p>
+        <p class="empresa">{{.Empresa}}{{with .Local}} · {{.}}{{end}}</p>
+        <ul role="list" class="itens">
+          {{- range .Itens}}
+          <li>{{.}}</li>
+          {{- end}}
+        </ul>
+        {{- if .Tecnologias}}
+        <ul role="list" class="tecnologias">
+          {{- range .Tecnologias}}
+          <li class="selo">{{.}}</li>
+          {{- end}}
+        </ul>
+        {{- end}}
+      </article>
+      {{- end}}
+    </div>
+  </section>
+  {{- if .Competencias}}
+  <section aria-labelledby="competencias">
+    <h2 id="competencias">{{.Rotulos.Competencias}}</h2>
+    <dl class="competencias">
+      {{- range .Competencias}}
+      <div>
+        <dt>{{.Nome}}</dt>
+        <dd><ul role="list">{{range .Itens}}<li class="selo">{{.}}</li> {{end}}</ul></dd>
+      </div>
+      {{- end}}
+    </dl>
+  </section>
+  {{- end}}
+  {{- if or .Certificacoes .Formacao .Idiomas}}
+  <div class="grade">
+  {{- if .Certificacoes}}
+  <section aria-labelledby="certificacoes">
+    <h2 id="certificacoes">{{.Rotulos.Certificacoes}}</h2>
+    <ul role="list" class="linhas">
+      {{- range .Certificacoes}}
+      <li><strong>{{.Nome}}</strong>{{with .Emissor}} <span class="detalhe">{{.}}</span>{{end}}{{if .Data.Valor}} <span class="detalhe"><span class="so-leitor">{{$.Rotulos.Emissao}}: </span><time datetime="{{.Data.Valor}}">{{.Data.Texto}}</time></span>{{end}}</li>
+      {{- end}}
+    </ul>
+  </section>
+  {{- end}}
+  {{- if .Formacao}}
+  <section aria-labelledby="formacao">
+    <h2 id="formacao">{{.Rotulos.Formacao}}</h2>
+    <ul role="list" class="linhas">
+      {{- range .Formacao}}
+      <li><strong>{{.Curso}}</strong> <span class="detalhe"><span class="so-leitor">{{$.Rotulos.Periodo}}: </span><time datetime="{{.Inicio.Valor}}">{{.Inicio.Texto}}</time>{{if .Fim.Valor}} – <time datetime="{{.Fim.Valor}}">{{.Fim.Texto}}</time>{{end}}</span> <span class="detalhe">{{.Instituicao}}</span></li>
+      {{- end}}
+    </ul>
+  </section>
+  {{- end}}
+  {{- if .Idiomas}}
+  <section aria-labelledby="idiomas">
+    <h2 id="idiomas">{{.Rotulos.Idiomas}}</h2>
+    <ul role="list" class="linhas">
+      {{- range .Idiomas}}
+      <li><strong>{{.Nome}}</strong> <span class="detalhe">{{.Nivel}}</span></li>
+      {{- end}}
+    </ul>
+  </section>
+  {{- end}}
+  </div>
+  {{- end}}
+</main>
+</div>
+{{- with .PDF}}
+<dialog id="baixar" class="janela" aria-labelledby="baixar-titulo">
+  <form data-raiz="{{$.Raiz}}" data-ultimos="{{$.Rotulos.ArquivoUltimos}}" data-palavra-anos="{{$.Rotulos.ArquivoAnos}}" data-palavra-empregos="{{$.Rotulos.ArquivoEmpregos}}" data-completo="{{.Completo}}" data-anos="{{.Anos}}" data-empregos="{{.Empregos}}">
+    <h2 id="baixar-titulo">{{$.Rotulos.BaixarPDF}}</h2>
+    <fieldset>
+      <legend>{{$.Rotulos.PDFFormato}}</legend>
+      <label class="opcao"><input type="radio" name="formato" value="" checked> {{$.Rotulos.PDFVisual}}</label>
+      <label class="opcao"><input type="radio" name="formato" value="-ats"> {{$.Rotulos.PDFSistemas}}</label>
+    </fieldset>
+    <fieldset>
+      <legend>{{$.Rotulos.PDFIncluir}}</legend>
+      <label class="opcao"><input type="radio" name="recorte" value="completo" checked> {{$.Rotulos.PDFCompleto}}</label>
+      <div class="opcao"><label><input type="radio" name="recorte" value="anos"> {{$.Rotulos.PDFAnos}}</label><input type="number" name="anos" min="1" max="{{.MaxAnos}}" value="{{.AnosIni}}" inputmode="numeric" aria-label="{{$.Rotulos.PDFAnos}}"></div>
+      <div class="opcao"><label><input type="radio" name="recorte" value="empregos"> {{$.Rotulos.PDFEmpregos}}</label><input type="number" name="empregos" min="1" max="{{.MaxEmpregos}}" value="{{.MaxEmpregos}}" inputmode="numeric" aria-label="{{$.Rotulos.PDFEmpregos}}"></div>
+    </fieldset>
+    <button type="submit" hidden></button>
+    <div class="acoes">
+      <button class="botao" type="button" data-fecha>{{$.Rotulos.Fechar}}</button>
+      <a class="botao botao-primario" href="{{$.Raiz}}{{.Completo}}" download="{{.Completo}}">{{$.Rotulos.PDFBaixar}}</a>
+    </div>
+  </form>
+</dialog>
+{{- end}}
+<dialog id="pedido" class="janela" aria-labelledby="pedido-titulo">
+  <form data-sem-envio="{{.Rotulos.PedidoSemEnvio}}" data-enviado="{{.Rotulos.PedidoEnviado}}">
+    <input class="isca" name="site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <h2 id="pedido-titulo">{{.Rotulos.PedirAtualizacao}}</h2>
+    <p>{{.Rotulos.PedidoExplica}}</p>
+    <label for="pedido-nome">{{.Rotulos.PedidoNome}}</label>
+    <input id="pedido-nome" name="nome" type="text" autocomplete="name" required maxlength="120">
+    <label for="pedido-email">{{.Rotulos.PedidoEmail}}</label>
+    <input id="pedido-email" name="email" type="email" autocomplete="email" required maxlength="254">
+    <p class="nota">{{.Rotulos.PedidoDados}}</p>
+    <p class="aviso" role="status"></p>
+    <div class="acoes">
+      <button class="botao" type="button" data-fecha>{{.Rotulos.Fechar}}</button>
+      <button class="botao botao-primario" type="submit">{{.Rotulos.PedidoEnviar}}</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
+{{define "icone-lampada"}}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<circle class="vidro" cx="12" cy="11" r="5"/>
+<line x1="10" y1="19" x2="14" y2="19"/>
+<line x1="11" y1="22" x2="13" y2="22"/>
+<g class="raios">
+<line x1="12" y1="1" x2="12" y2="3"/>
+<line x1="2" y1="11" x2="4" y2="11"/>
+<line x1="20" y1="11" x2="22" y2="11"/>
+<line x1="5" y1="4" x2="6" y2="5"/>
+<line x1="19" y1="4" x2="18" y2="5"/>
+</g>
+</svg>{{end}}
+{{define "icone-email"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="3" y="5" width="18" height="14" rx="2"/>
+<line x1="3" y1="7" x2="12" y2="13"/>
+<line x1="21" y1="7" x2="12" y2="13"/>
+</svg>{{end}}
+{{define "icone-linkedin"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="3" y="3" width="18" height="18" rx="3"/>
+<circle cx="8" cy="8" r="1"/>
+<line x1="8" y1="11" x2="8" y2="17"/>
+<path d="M12 17V11M12 14Q12 11 15 11Q17 11 17 14V17"/>
+</svg>{{end}}
+{{define "icone-github"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<path d="M9 19Q4 20 4 16M9 22V18Q9 16 10 15Q5 15 5 9Q5 7 6 6Q5 4 6 2Q8 2 10 4Q12 3 14 4Q16 2 18 2Q19 4 18 6Q19 7 19 9Q19 15 14 15Q15 16 15 18V22"/>
+</svg>{{end}}
+{{define "icone-gitlab"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<path d="M12 21L3 14L6 3L9 10H15L18 3L21 14Z"/>
+</svg>{{end}}
+{{define "icone-youtube"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="2" y="5" width="20" height="14" rx="4"/>
+<path d="M10 9L15 12L10 15Z"/>
+</svg>{{end}}
+{{define "icone-instagram"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="3" y="3" width="18" height="18" rx="5"/>
+<circle cx="12" cy="12" r="4"/>
+<circle cx="17" cy="7" r="1"/>
+</svg>{{end}}
+{{define "icone-link"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<path d="M10 14Q7 11 10 8L13 5Q16 2 19 5Q22 8 19 11L17 13"/>
+<path d="M14 10Q17 13 14 16L11 19Q8 22 5 19Q2 16 5 13L7 11"/>
+</svg>{{end}}
+{{define "icone-whatsapp"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<path d="M3 21L5 16Q3 13 3 11Q4 4 12 3Q20 4 21 12Q20 20 12 21Q10 21 8 19L3 21"/>
+<path d="M9 8Q8 9 9 11Q11 15 15 16Q16 16 16 14L14 13L13 14Q11 13 10 11L11 10L10 8L9 8"/>
+</svg>{{end}}
+{{define "icone-compartilhar"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<circle cx="6" cy="12" r="3"/>
+<circle cx="18" cy="5" r="3"/>
+<circle cx="18" cy="19" r="3"/>
+<line x1="9" y1="11" x2="15" y2="7"/>
+<line x1="9" y1="13" x2="15" y2="17"/>
+</svg>{{end}}
+{{define "icone-baixar"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<line x1="12" y1="3" x2="12" y2="15"/>
+<line x1="7" y1="11" x2="12" y2="16"/>
+<line x1="17" y1="11" x2="12" y2="16"/>
+<line x1="5" y1="20" x2="19" y2="20"/>
+</svg>{{end}}
+{{define "icone-telefone"}}<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="7" y="2" width="10" height="20" rx="2"/>
+<line x1="11" y1="18" x2="13" y2="18"/>
+</svg>{{end}}

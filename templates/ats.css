@@ -1,0 +1,11 @@
+/* PDF para sistemas de recrutamento: uma coluna, fonte comum, sem enfeite. */
+@page { size: A4; margin: 18mm; }
+* { margin: 0; padding: 0; }
+body { color: #000; font: 10.5pt/1.45 "Liberation Sans", Arial, sans-serif; font-variant-ligatures: none; }
+a { color: #000; text-decoration: none; }
+h1 { font-size: 18pt; }
+.contatos span, .contatos a { display: block; }
+h2 { margin: 5mm 0 2mm; font-size: 12pt; break-after: avoid; }
+h3 { font-size: 11pt; margin-top: 3mm; break-after: avoid; }
+ul { margin-left: 5mm; }
+.atualizado { margin-top: 5mm; }

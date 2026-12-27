@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Nome}} · {{.Titulo}}</title>
+  <link rel="stylesheet" href="impressao.css">
+</head>
+<body>
+<header>
+  <h1>{{.Nome}}</h1>
+  <p class="titulo">{{.Titulo}}</p>
+  <p class="contatos"><span>{{.Local}}</span> {{with .Telefone}}<span>{{.}}</span> {{end}}<a href="mailto:{{.Email}}">{{.Email}}</a>{{range .Links}} <a href="{{.URL}}">{{semProtocolo .URL}}</a>{{end}}</p>
+</header>
+<h2>{{.Rotulos.Perfil}}</h2>
+<p>{{.Perfil}}</p>
+<h2>{{.Rotulos.Experiencia}}</h2>
+{{- range .Experiencias}}
+<section class="emprego">
+  <h3>{{.Cargo}}</h3>
+  <p class="quando">{{.Inicio.Texto}}{{if ne .Inicio.Valor .Fim.Valor}} – {{.Fim.Texto}}{{end}}</p>
+  <p class="onde">{{.Empresa}}{{with .Local}} · {{.}}{{end}}</p>
+  <ul>
+    {{- range .Itens}}
+    <li>{{.}}</li>
+    {{- end}}
+  </ul>
+  {{- with .Tecnologias}}
+  <p class="tecnologias">{{junta .}}</p>
+  {{- end}}
+</section>
+{{- end}}
+{{- if .Competencias}}
+<h2>{{.Rotulos.Competencias}}</h2>
+{{- range .Competencias}}
+<p class="linha"><b>{{.Nome}}:</b> {{junta .Itens}}</p>
+{{- end}}
+{{- end}}
+{{- if .Certificacoes}}
+<h2>{{.Rotulos.Certificacoes}}</h2>
+{{- range .Certificacoes}}
+<p class="linha">{{.Nome}}{{with .Emissor}} · {{.}}{{end}}{{if .Data.Valor}} · {{.Data.Texto}}{{end}}</p>
+{{- end}}
+{{- end}}
+{{- if .Formacao}}
+<h2>{{.Rotulos.Formacao}}</h2>
+{{- range .Formacao}}
+<p class="linha"><b>{{.Curso}}</b> · {{.Instituicao}} · {{.Inicio.Texto}}{{if .Fim.Valor}} – {{.Fim.Texto}}{{end}}</p>
+{{- end}}
+{{- end}}
+{{- if .Idiomas}}
+<h2>{{.Rotulos.Idiomas}}</h2>
+{{- range .Idiomas}}
+<p class="linha"><b>{{.Nome}}:</b> {{.Nivel}}</p>
+{{- end}}
+{{- end}}
+<p class="atualizado">{{.Rotulos.Atualizado}} {{.Atualizado.Texto}}</p>
+</body>
+</html>

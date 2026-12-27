@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar no editor</title>
+<style>
+:root { color-scheme: light; --fundo: #f7f8fa; --painel: #fff; --texto: #141b24; --suave: #4f5b69; --borda: #c9d1da; --destaque: #0b5a8a; --sobre: #fff; --erro: #a11d1d; }
+/* segue o sistema; a lâmpada troca, como no site */
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) { color-scheme: dark; --fundo: #07090f; --painel: #10141f; --texto: #eef2f8; --suave: #a3adbd; --borda: #2a3346; --destaque: #5ee7f2; --sobre: #06222a; --erro: #ff9b9b; } :root:not([data-tema="claro"]) #tema .vidro { fill: none; } :root:not([data-tema="claro"]) #tema .raios { display: none; } }
+:root[data-tema="escuro"] { color-scheme: dark; --fundo: #07090f; --painel: #10141f; --texto: #eef2f8; --suave: #a3adbd; --borda: #2a3346; --destaque: #5ee7f2; --sobre: #06222a; --erro: #ff9b9b; }
+#tema { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; }
+#tema svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+#tema .vidro { fill: #ffd166; }
+:root[data-tema="escuro"] #tema .vidro { fill: none; }
+:root[data-tema="escuro"] #tema .raios { display: none; }
+* { box-sizing: border-box; }
+body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1rem; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, sans-serif; }
+main { width: 100%; max-width: 22rem; padding: 1.5rem; border: 1px solid var(--borda); border-radius: 8px; background: var(--painel); }
+.topo { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+h1 { margin: 0.5rem 0 1rem; font-size: 1.2rem; }
+label { display: block; margin-bottom: 0.75rem; color: var(--suave); font-size: 0.8rem; }
+input { display: block; width: 100%; min-height: 2.6rem; margin-top: 0.2rem; padding: 0.5rem 0.6rem; border: 1px solid var(--borda); border-radius: 6px; background: var(--fundo); color: var(--texto); font: inherit; }
+button { min-height: 2.6rem; padding: 0.4rem 0.9rem; border: 1px solid var(--borda); border-radius: 6px; background: var(--painel); color: var(--texto); font: inherit; cursor: pointer; }
+button[type="submit"] { width: 100%; border-color: var(--destaque); background: var(--destaque); color: var(--sobre); font-weight: 600; }
+.topo [aria-pressed="true"] { border-color: var(--destaque); color: var(--destaque); font-weight: 600; }
+#erro { margin: 0 0 0.75rem; color: var(--erro); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<div class="topo">
+  <span id="linguas-painel" role="group"><button type="button" data-lingua="pt" lang="pt-BR">PT</button> <button type="button" data-lingua="en" lang="en">EN</button></span>
+  <button type="button" id="tema"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="vidro" cx="12" cy="11" r="5"/><line x1="10" y1="19" x2="14" y2="19"/><line x1="11" y1="22" x2="13" y2="22"/><g class="raios"><line x1="12" y1="1" x2="12" y2="3"/><line x1="2" y1="11" x2="4" y2="11"/><line x1="20" y1="11" x2="22" y2="11"/><line x1="5" y1="4" x2="6" y2="5"/><line x1="19" y1="4" x2="18" y2="5"/></g></svg></button>
+</div>
+<h1></h1>
+<p id="erro" role="alert" data-erro="{{ERRO}}"></p>
+<form method="post" action="/editar/entrar">
+  <label><span id="r-usuario"></span><input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+  <label><span id="r-senha"></span><input name="senha" type="password" autocomplete="current-password" required></label>
+  <button type="submit" id="entrar"></button>
+</form>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const TEXTOS = {
+  pt: { titulo: 'Editor do currículo', usuario: 'Usuário', senha: 'Senha', entrar: 'Entrar', errada: 'Usuário ou senha errados.', muitas: 'Muitas tentativas. Espere 15 minutos.', claro: 'Ativar o modo claro', escuro: 'Ativar o modo escuro' },
+  en: { titulo: 'Résumé editor', usuario: 'Username', senha: 'Password', entrar: 'Sign in', errada: 'Wrong username or password.', muitas: 'Too many attempts. Wait 15 minutes.', claro: 'Switch to light mode', escuro: 'Switch to dark mode' },
+};
+const sistemaEscuro = window.matchMedia('(prefers-color-scheme: dark)');
+const guardado = (chave) => { try { return localStorage.getItem(chave); } catch (e) { return null; } };
+const guardar = (chave, valor) => { try { localStorage.setItem(chave, valor); } catch (e) { /* vale só nesta aba */ } };
+let lingua = guardado('lingua') || (navigator.language.startsWith('pt') ? 'pt' : 'en');
+if (['claro', 'escuro'].includes(guardado('tema'))) document.documentElement.dataset.tema = guardado('tema');
+const temaAtual = () => document.documentElement.dataset.tema || (sistemaEscuro.matches ? 'escuro' : 'claro');
+function desenhar() {
+  const t = TEXTOS[lingua] || TEXTOS.pt;
+  document.documentElement.lang = lingua === 'en' ? 'en' : 'pt-BR';
+  document.title = t.titulo;
+  document.querySelector('h1').textContent = t.titulo;
+  $('r-usuario').textContent = t.usuario;
+  $('r-senha').textContent = t.senha;
+  $('entrar').textContent = t.entrar;
+  $('erro').textContent = t[$('erro').dataset.erro] || '';
+  const rotulo = temaAtual() === 'escuro' ? t.claro : t.escuro;
+  $('tema').title = rotulo;
+  $('tema').setAttribute('aria-label', rotulo);
+  for (const b of $('linguas-painel').children) b.setAttribute('aria-pressed', String(b.dataset.lingua === lingua));
+}
+for (const b of $('linguas-painel').children) b.addEventListener('click', () => { lingua = b.dataset.lingua; guardar('lingua', lingua); desenhar(); });
+$('tema').addEventListener('click', () => {
+  const novo = temaAtual() === 'escuro' ? 'claro' : 'escuro';
+  document.documentElement.dataset.tema = novo;
+  guardar('tema', novo);
+  desenhar();
+});
+desenhar();
+</script>
+</body>
+</html>
